@@ -264,6 +264,24 @@
       }
     }
 
+    function buildZXingHints() {
+      const hints = new Map();
+      if (window.ZXing && window.ZXing.DecodeHintType && window.ZXing.BarcodeFormat) {
+        hints.set(window.ZXing.DecodeHintType.POSSIBLE_FORMATS, [
+          window.ZXing.BarcodeFormat.UPC_A,
+          window.ZXing.BarcodeFormat.UPC_E,
+          window.ZXing.BarcodeFormat.EAN_13,
+          window.ZXing.BarcodeFormat.EAN_8,
+          window.ZXing.BarcodeFormat.CODE_128,
+          window.ZXing.BarcodeFormat.CODE_39,
+          window.ZXing.BarcodeFormat.ITF,
+          window.ZXing.BarcodeFormat.QR_CODE
+        ]);
+        hints.set(window.ZXing.DecodeHintType.TRY_HARDER, true);
+      }
+      return hints;
+    }
+
     function setStatus(msg) {
       const el = document.getElementById("statusBox");
       if (el) el.textContent = msg;
@@ -368,6 +386,7 @@
 
     async function openStreamWithFallback() {
       const attempts = [
+        { video: { facingMode: { ideal: "environment" }, width: { ideal: 1280 }, height: { ideal: 720 } }, audio: false },
         { video: { facingMode: { ideal: "environment" } }, audio: false },
         { video: { facingMode: "environment" }, audio: false },
         { video: true, audio: false }
@@ -410,8 +429,8 @@
           setStatus("Cámara activa (lector nativo). Apunta al código...");
           nativeLoop(video);
         } else if (window.ZXing && window.ZXing.BrowserMultiFormatReader) {
-          setStatus("Cámara activa (lector ZXing). Apunta al código...");
-          codeReader = new window.ZXing.BrowserMultiFormatReader();
+          setStatus("Cámara activa (lector ZXing HD). Apunta al código...");
+          codeReader = new window.ZXing.BrowserMultiFormatReader(buildZXingHints(), 250);
           codeReader.decodeFromVideoElement(video, (result) => {
             if (result && scanning) {
               const raw = result.getText();
@@ -484,7 +503,7 @@
 
       if (window.ZXing && window.ZXing.BrowserMultiFormatReader) {
         try {
-          const reader = new window.ZXing.BrowserMultiFormatReader();
+          const reader = new window.ZXing.BrowserMultiFormatReader(buildZXingHints());
           const res = await reader.decodeFromImageUrl(url);
           if (res && res.getText()) {
             selectCode(res.getText(), "Leído en foto");
