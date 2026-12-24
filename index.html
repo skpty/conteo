@@ -106,14 +106,24 @@
     .big-total strong { color: #4ade80; font-size: 36px; line-height: 1; }
     .quick-row { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 10px; }
     .quick-btn { padding: 9px 12px; font-size: 14px; border-radius: 10px; background: var(--card-2); color: var(--text); border: 1px solid var(--border); }
+    .cam-wrap { position: relative; margin-top: 10px; display: none; }
     video {
       width: 100%;
       max-height: 300px;
       border-radius: 14px;
       background: #000;
-      margin-top: 10px;
-      display: none;
+      display: block;
       object-fit: cover;
+    }
+    .roi-guide {
+      position: absolute;
+      left: 8%;
+      right: 8%;
+      top: 32%;
+      height: 36%;
+      border: 2px dashed rgba(74, 222, 128, 0.85);
+      border-radius: 10px;
+      pointer-events: none;
     }
     #photoPreview {
       max-width: 100%;
@@ -171,7 +181,7 @@
 
     <div class="card">
       <h1>KINGZAK Conteo — Pasillo / Bodega</h1>
-      <div class="sub">Guarda en este navegador. Si vuelves a encontrar un producto, te muestra arriba lo ya contado para sumar.</div>
+      <div class="sub">Guarda en este navegador. Soporta <code>?code=</code> desde Atajos de iOS y respaldo CSV.</div>
 
       <div class="row">
         <input id="codeInput" placeholder="Escanea código, SKU o escribe nombre" autocomplete="off" />
@@ -189,7 +199,10 @@
       </div>
 
       <div id="statusBox" class="status">Listo.</div>
-      <video id="videoEl" playsinline muted autoplay></video>
+      <div class="cam-wrap" id="camWrap">
+        <video id="videoEl" playsinline muted autoplay></video>
+        <div class="roi-guide" aria-hidden="true"></div>
+      </div>
       <canvas id="workCanvas" style="display:none;"></canvas>
       <img id="photoPreview" alt="Etiqueta" />
     </div>
@@ -240,7 +253,7 @@
   </div>
 
   <script>
-    const STORAGE_KEY = "kingzak_app_v4";
+    const STORAGE_KEY = "kingzak_app_v5";
     const BACKUP_KEY = "kingzak_backup_v1";
     const DEFAULT_ITEMS = [
       { barcode: "763615013116", sku: "19108", name: "BAG TALL KITCHEN -1311", total: 0, entries: [] },
@@ -386,8 +399,8 @@
 
     async function openStreamWithFallback() {
       const attempts = [
+        { video: { facingMode: { ideal: "environment" }, width: { ideal: 1920 }, height: { ideal: 1080 } }, audio: false },
         { video: { facingMode: { ideal: "environment" }, width: { ideal: 1280 }, height: { ideal: 720 } }, audio: false },
-        { video: { facingMode: { ideal: "environment" } }, audio: false },
         { video: { facingMode: "environment" }, audio: false },
         { video: true, audio: false }
       ];
@@ -402,14 +415,23 @@
       throw lastErr || new Error("No se pudo abrir cámara");
     }
 
-    function captureVideoToCanvas() {
-      const video = document.getElementById("videoEl");
+    function captureCropToCanvas(source, fullFrame) {
       const canvas = document.getElementById("workCanvas");
-      if (!video || video.readyState < 2 || !video.videoWidth || !video.videoHeight) return null;
-      canvas.width = video.videoWidth;
-      canvas.height = video.videoHeight;
+      const sw = source.videoWidth || source.naturalWidth || source.width;
+      const sh = source.videoHeight || source.naturalHeight || source.height;
+      if (!sw || !sh) return null;
+
+      const sx = fullFrame ? 0 : Math.floor(sw * 0.08);
+      const sy = fullFrame ? 0 : Math.floor(sh * 0.30);
+      const cw = fullFrame ? sw : Math.floor(sw * 0.84);
+      const ch = fullFrame ? sh : Math.floor(sh * 0.40);
+
+      canvas.width = cw;
+      canvas.height = ch;
       const ctx = canvas.getContext("2d");
-      ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+      ctx.filter = "grayscale(1) contrast(1.45)";
+      ctx.drawImage(source, sx, sy, cw, ch, 0, 0, cw, ch);
+      ctx.filter = "none";
       return canvas;
     }
 
@@ -423,7 +445,7 @@
       }
       if (window.ZXing && window.ZXing.BrowserMultiFormatReader) {
         try {
-          const dataUrl = canvas.toDataURL("image/jpeg", 0.92);
+          const dataUrl = canvas.toDataURL("image/jpeg", 0.94);
           const reader = new window.ZXing.BrowserMultiFormatReader(buildZXingHints());
           const res = await reader.decodeFromImageUrl(dataUrl);
           if (res && res.getText()) return res.getText();
@@ -433,13 +455,14 @@
     }
 
     async function captureFrameNow() {
-      const canvas = captureVideoToCanvas();
-      if (!canvas) {
-        setStatus("Espera un segundo a que enfoco el video y vuelve a tocar Capturar frame.");
+      const video = document.getElementById("videoEl");
+      if (!video || video.readyState < 2) {
+        setStatus("Espera a que cargue el video y vuelve a tocar Capturar frame.");
         return;
       }
-      setStatus("Analizando frame...");
-      const code = await decodeCanvas(canvas);
+      setStatus("Analizando franja central...");
+      const code = (await decodeCanvas(captureCropToCanvas(video, false))) ||
+                   (await decodeCanvas(captureCropToCanvas(video, true)));
       if (code) {
         stopScanner();
         selectCode(code, "Capturado");
@@ -460,6 +483,7 @@
       }
 
       const video = document.getElementById("videoEl");
+      const wrap = document.getElementById("camWrap");
       const btn = document.getElementById("camBtn");
       const snapBtn = document.getElementById("snapBtn");
       setStatus("Solicitando acceso a la cámara...");
@@ -467,22 +491,21 @@
       try {
         liveStream = await openStreamWithFallback();
         video.srcObject = liveStream;
-        video.style.display = "block";
+        wrap.style.display = "block";
         snapBtn.style.display = "inline-flex";
         try { await video.play(); } catch (_) {}
         scanning = true;
         btn.textContent = "Detener cámara";
-        setStatus("Cámara activa. Apunta al código o toca 'Capturar frame'.");
+        setStatus("Alinea el código dentro del recuadro verde o toca 'Capturar frame'.");
 
         pollTimer = setInterval(async () => {
-          if (!scanning) return;
-          const canvas = captureVideoToCanvas();
-          const code = await decodeCanvas(canvas);
+          if (!scanning || video.readyState < 2) return;
+          const code = await decodeCanvas(captureCropToCanvas(video, false));
           if (code && scanning) {
             stopScanner();
             selectCode(code, "Escaneado");
           }
-        }, 700);
+        }, 650);
       } catch (err) {
         stopScanner();
         const detail = (err && (err.name || err.message)) ? (err.name + ": " + err.message) : "permiso denegado";
@@ -499,7 +522,7 @@
       }
       const video = document.getElementById("videoEl");
       video.srcObject = null;
-      video.style.display = "none";
+      document.getElementById("camWrap").style.display = "none";
       document.getElementById("snapBtn").style.display = "none";
       document.getElementById("camBtn").textContent = "Escanear con cámara";
     }
@@ -512,16 +535,15 @@
       img.src = url;
       img.style.display = "block";
 
-      if (nativeDetector) {
-        try {
-          const bmp = await createImageBitmap(file);
-          const codes = await nativeDetector.detect(bmp);
-          if (codes && codes.length) {
-            selectCode(codes[0].rawValue, "Leído en foto");
-            return;
-          }
-        } catch (_) {}
-      }
+      try {
+        const bmp = await createImageBitmap(file);
+        const code = (await decodeCanvas(captureCropToCanvas(bmp, true))) ||
+                     (await decodeCanvas(captureCropToCanvas(bmp, false)));
+        if (code) {
+          selectCode(code, "Leído en foto");
+          return;
+        }
+      } catch (_) {}
 
       if (window.ZXing && window.ZXing.BrowserMultiFormatReader) {
         try {
@@ -678,6 +700,11 @@
     });
 
     render();
+
+    const urlCode = new URLSearchParams(window.location.search).get("code");
+    if (urlCode) {
+      selectCode(urlCode, "Desde URL");
+    }
   </script>
 </body>
 </html>
