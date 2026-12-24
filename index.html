@@ -1,240 +1,639 @@
+
 <!DOCTYPE html>
 <html lang="es">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <title>KINGZAK Conteo</title>
+  <script src="https://unpkg.com/@zxing/library@0.21.3/umd/index.min.js"></script>
   <style>
     :root {
-      --bg: #0b1120; --card: #151e32; --card-2: #1e293b; --border: #334155;
-      --text: #f8fafc; --muted: #94a3b8; --accent: #22c55e; --accent-dark: #052e16; --danger: #ef4444;
+      --bg: #0b1120;
+      --card: #151e32;
+      --card-2: #1e293b;
+      --border: #334155;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #22c55e;
+      --accent-dark: #052e16;
+      --danger: #ef4444;
     }
     * { box-sizing: border-box; }
-    body { margin: 0; padding: 14px; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: var(--bg); color: var(--text); }
+    body {
+      margin: 0;
+      padding: 14px;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+    }
     .wrap { max-width: 760px; margin: 0 auto; display: flex; flex-direction: column; gap: 12px; }
-    .card { background: var(--card); border: 1px solid var(--border); border-radius: 16px; padding: 16px; }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 16px;
+    }
+    .active-card {
+      border: 2px solid var(--accent);
+      background: linear-gradient(180deg, #16263a 0%, var(--card) 100%);
+      display: none;
+      position: sticky;
+      top: 10px;
+      z-index: 20;
+    }
     h1 { margin: 0 0 4px; font-size: 20px; }
     .sub { color: var(--muted); font-size: 13px; margin-bottom: 12px; }
     .row { display: flex; gap: 8px; flex-wrap: wrap; }
-    input { flex: 1; min-width: 170px; padding: 12px 14px; border-radius: 12px; border: 1px solid var(--border); background: var(--bg); color: var(--text); font-size: 16px; }
-    button, label.btn { padding: 12px 14px; border-radius: 12px; border: 0; font-size: 15px; font-weight: 700; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; }
+    input {
+      flex: 1;
+      min-width: 170px;
+      padding: 12px 14px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--text);
+      font-size: 16px;
+    }
+    button, label.btn {
+      padding: 12px 14px;
+      border-radius: 12px;
+      border: 0;
+      font-size: 15px;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+    }
     .btn-green { background: var(--accent); color: var(--accent-dark); }
     .btn-slate { background: var(--card-2); color: var(--text); border: 1px solid var(--border); }
     .btn-red { background: var(--danger); color: #fff; }
-    .status { margin-top: 10px; padding: 10px 12px; border-radius: 12px; background: var(--bg); border: 1px solid var(--border); font-size: 13px; color: #cbd5e1; word-break: break-word; }
-    .active-card { border: 2px solid var(--accent); display: none; }
-    .big-total { margin: 12px 0; padding: 14px; border-radius: 14px; background: var(--bg); display: flex; justify-content: space-between; align-items: baseline; }
-    .big-total strong { color: #4ade80; font-size: 36px; }
-    video { width: 100%; max-height: 300px; border-radius: 14px; background: #000; margin-top: 10px; display: none; }
+    .status {
+      margin-top: 10px;
+      padding: 10px 12px;
+      border-radius: 12px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      font-size: 13px;
+      color: #cbd5e1;
+      word-break: break-word;
+    }
+    .badge {
+      display: inline-block;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: rgba(34, 197, 94, 0.16);
+      color: #86efac;
+      font-size: 12px;
+      font-weight: 700;
+      margin-bottom: 6px;
+    }
+    .item-title { font-size: 20px; font-weight: 800; margin: 2px 0; }
+    .item-meta { color: var(--muted); font-size: 13px; }
+    .big-total {
+      margin: 12px 0;
+      padding: 14px;
+      border-radius: 14px;
+      background: var(--bg);
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 12px;
+    }
+    .big-total span:first-child { color: var(--muted); font-size: 14px; }
+    .big-total strong { color: #4ade80; font-size: 36px; line-height: 1; }
+    .quick-row { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 10px; }
+    .quick-btn { padding: 9px 12px; font-size: 14px; border-radius: 10px; background: var(--card-2); color: var(--text); border: 1px solid var(--border); }
+    video {
+      width: 100%;
+      max-height: 300px;
+      border-radius: 14px;
+      background: #000;
+      margin-top: 10px;
+      display: none;
+      object-fit: cover;
+    }
+    #photoPreview {
+      max-width: 100%;
+      max-height: 220px;
+      border-radius: 12px;
+      margin-top: 10px;
+      display: none;
+    }
     table { width: 100%; border-collapse: collapse; font-size: 14px; }
     th, td { padding: 10px 8px; border-bottom: 1px solid var(--border); text-align: left; }
-    .modal-backdrop { position: fixed; inset: 0; background: rgba(0,0,0,0.72); display: none; align-items: center; justify-content: center; padding: 16px; z-index: 50; }
-    .modal { width: 100%; max-width: 560px; background: var(--card); border: 1px solid var(--border); border-radius: 16px; padding: 16px; }
-    textarea { width: 100%; min-height: 150px; border-radius: 12px; border: 1px solid var(--border); background: var(--bg); color: var(--text); padding: 12px; font-size: 13px; font-family: monospace; }
+    tbody tr { cursor: pointer; }
+    tbody tr:hover { background: rgba(255,255,255,0.04); }
+    .pill-num { font-weight: 800; color: #4ade80; font-size: 16px; }
+    .history-list { margin-top: 10px; font-size: 12px; color: var(--muted); }
+    .modal-backdrop {
+      position: fixed; inset: 0; background: rgba(0,0,0,0.72);
+      display: none; align-items: center; justify-content: center; padding: 16px; z-index: 50;
+    }
+    .modal {
+      width: 100%; max-width: 560px; background: var(--card); border: 1px solid var(--border);
+      border-radius: 16px; padding: 16px;
+    }
+    textarea {
+      width: 100%; min-height: 150px; border-radius: 12px; border: 1px solid var(--border);
+      background: var(--bg); color: var(--text); padding: 12px; font-size: 13px; font-family: monospace;
+    }
   </style>
 </head>
 <body>
   <div class="wrap">
+    <div class="card active-card" id="activeCard">
+      <div class="badge">YA ENCONTRADO / SELECCIONADO</div>
+      <div class="item-title" id="activeName">-</div>
+      <div class="item-meta" id="activeMeta">-</div>
+
+      <div class="big-total">
+        <span>Ya contado en total</span>
+        <strong id="activeTotal">0</strong>
+      </div>
+
+      <div class="quick-row">
+        <button class="quick-btn" type="button" data-add="1">+1</button>
+        <button class="quick-btn" type="button" data-add="6">+6</button>
+        <button class="quick-btn" type="button" data-add="12">+12</button>
+        <button class="quick-btn" type="button" data-add="24">+24</button>
+      </div>
+
+      <div class="row">
+        <input id="qtyInput" type="number" step="any" inputmode="decimal" placeholder="Cantidad a sumar aquí (ej. 8)" />
+        <button class="btn-green" id="addBtn" type="button">Sumar al total</button>
+        <button class="btn-slate" id="undoBtn" type="button">Deshacer último</button>
+      </div>
+      <div class="history-list" id="activeHistory"></div>
+    </div>
+
     <div class="card">
       <h1>KINGZAK Conteo — Pasillo / Bodega</h1>
       <div class="sub">Guarda en este navegador. Si vuelves a encontrar un producto, te muestra arriba lo ya contado para sumar.</div>
+
       <div class="row">
         <input id="codeInput" placeholder="Escanea código, SKU o escribe nombre" autocomplete="off" />
         <button class="btn-slate" id="searchBtn" type="button">Buscar</button>
       </div>
+
       <div class="row" style="margin-top:8px;">
         <button class="btn-green" id="camBtn" type="button">Escanear con cámara</button>
-        <label class="btn btn-slate">Foto de etiqueta<input id="photoFile" type="file" accept="image/*" capture="environment" style="display:none;" /></label>
+        <label class="btn btn-slate">
+          Foto de etiqueta
+          <input id="photoFile" type="file" accept="image/*" capture="environment" style="display:none;" />
+        </label>
         <button class="btn-slate" id="openCatBtn" type="button">Cargar catálogo CSV</button>
       </div>
+
       <div id="statusBox" class="status">Listo.</div>
       <video id="videoEl" playsinline muted autoplay></video>
-    </div>
-
-    <div class="card active-card" id="activeCard">
-      <div id="activeName" style="font-size:20px;font-weight:800;">-</div>
-      <div id="activeMeta" class="sub">-</div>
-      <div class="big-total"><span>Ya contado</span><strong id="activeTotal">0</strong></div>
-      <div class="row">
-        <input id="qtyInput" type="number" step="any" inputmode="decimal" placeholder="Cantidad a sumar" />
-        <button class="btn-green" id="addBtn" type="button">Sumar</button>
-        <button class="btn-slate" id="undoBtn" type="button">Deshacer</button>
-      </div>
+      <img id="photoPreview" alt="Etiqueta" />
     </div>
 
     <div class="card">
       <div class="row" style="justify-content:space-between;align-items:center;margin-bottom:8px;">
-        <div><strong>Contados: <span id="countedSkus">0</span></strong> · Unidades: <strong id="countedUnits" style="color:#4ade80;">0</strong></div>
+        <div>
+          <strong>Productos contados: <span id="countedSkus">0</span></strong>
+          <span class="item-meta" style="margin-left:8px;">Unidades totales: <strong id="countedUnits" style="color:#4ade80;">0</strong></span>
+        </div>
         <div class="row">
           <button class="btn-slate" id="exportBtn" type="button">Exportar CSV</button>
-          <button class="btn-red" id="resetBtn" type="button">Reiniciar</button>
         </div>
       </div>
-      <table>
-        <thead><tr><th>Producto</th><th>Código / SKU</th><th>Total</th></tr></thead>
-        <tbody id="countedBody"></tbody>
-      </table>
+
+      <div style="overflow-x:auto;">
+        <table>
+          <thead>
+            <tr>
+              <th>Producto</th>
+              <th>Código / SKU</th>
+              <th>Total</th>
+            </tr>
+          </thead>
+          <tbody id="countedBody"></tbody>
+        </table>
+      </div>
+
+      <details style="margin-top:12px;">
+        <summary class="item-meta" style="cursor:pointer;">Opciones avanzadas</summary>
+        <div class="row" style="margin-top:8px;">
+          <button class="btn-red" id="resetBtn" type="button">Reiniciar conteo</button>
+        </div>
+      </details>
     </div>
   </div>
 
   <div class="modal-backdrop" id="catalogModal">
     <div class="modal">
-      <h3 style="margin:0 0 8px;">Catálogo CSV (barcode,sku,name)</h3>
-      <textarea id="catalogText" placeholder="763615013116,19108,BAG TALL KITCHEN -1311"></textarea>
+      <h3 style="margin:0 0 8px;">Cargar o reemplazar catálogo (CSV)</h3>
+      <div class="sub">Pega filas en formato <code>barcode,sku,name</code>. Se conservarán los totales ya contados si coinciden por código.</div>
+      <textarea id="catalogText" placeholder="763615013116,19108,BAG TALL KITCHEN -1311&#10;763615013123,22757,BAG TALL KITCHEN -1312"></textarea>
       <div class="row" style="margin-top:10px;justify-content:flex-end;">
         <button class="btn-slate" id="closeCatBtn" type="button">Cancelar</button>
-        <button class="btn-green" id="saveCatBtn" type="button">Guardar</button>
+        <button class="btn-green" id="saveCatBtn" type="button">Guardar catálogo</button>
       </div>
     </div>
   </div>
 
   <script>
-    const KEY = "kingzak_app_v3";
-    let state = { items: [
-      { barcode: "763615013116", sku: "19108", name: "BAG TALL KITCHEN -1311", total: 0 },
-      { barcode: "763615013123", sku: "22757", name: "BAG TALL KITCHEN -1312", total: 0 },
-      { barcode: "763615013147", sku: "19383", name: "BAG TALL KITCHEN -1314", total: 0 }
-    ], selected: null };
-    try { const s = JSON.parse(localStorage.getItem(KEY) || "null"); if (s && Array.isArray(s.items)) state = s; } catch (_) {}
+    const STORAGE_KEY = "kingzak_app_v3";
+    const BACKUP_KEY = "kingzak_backup_v1";
+    const DEFAULT_ITEMS = [
+      { barcode: "763615013116", sku: "19108", name: "BAG TALL KITCHEN -1311", total: 0, entries: [] },
+      { barcode: "763615013123", sku: "22757", name: "BAG TALL KITCHEN -1312", total: 0, entries: [] },
+      { barcode: "763615013147", sku: "19383", name: "BAG TALL KITCHEN -1314", total: 0, entries: [] }
+    ];
 
-    let stream = null, raf = null;
-    const detector = ("BarcodeDetector" in window) ? new BarcodeDetector({ formats: ["ean_13","ean_8","upc_a","upc_e","code_128","code_39","qr_code"] }) : null;
+    let state = loadState();
+    let codeReader = null;
+    let scanning = false;
+    let nativeDetector = null;
+    let liveStream = null;
+    let rafId = null;
 
-    const setStatus = (m) => { document.getElementById("statusBox").textContent = m; };
-    const save = () => { localStorage.setItem(KEY, JSON.stringify(state)); render(); };
-    const norm = (v) => String(v || "").trim().replace(/\s+/g, "");
+    if ("BarcodeDetector" in window) {
+      try {
+        nativeDetector = new BarcodeDetector({
+          formats: ["ean_13", "ean_8", "upc_a", "upc_e", "code_128", "code_39", "itf", "qr_code"]
+        });
+      } catch (_) {
+        nativeDetector = null;
+      }
+    }
 
-    function selectCode(raw) {
-      const q = String(raw || "").trim();
-      if (!q) return;
-      const ql = q.toLowerCase();
-      let item = state.items.find(i => norm(i.barcode) === norm(q) || (i.sku && i.sku.toLowerCase() === ql) || i.name.toLowerCase().includes(ql));
-      if (!item) { item = { barcode: norm(q), sku: "", name: "Producto " + q, total: 0 }; state.items.unshift(item); }
-      state.selected = item.barcode;
-      save();
-      document.getElementById("qtyInput").focus();
-      setStatus(item.name + " — Acumulado: " + item.total);
+    function setStatus(msg) {
+      const el = document.getElementById("statusBox");
+      if (el) el.textContent = msg;
+    }
+
+    window.addEventListener("error", (ev) => {
+      setStatus("Error JS: " + (ev.message || "fallo en script"));
+    });
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed && Array.isArray(parsed.items)) return parsed;
+        }
+      } catch (_) {}
+      return { items: DEFAULT_ITEMS, selectedCode: null };
+    }
+
+    function saveState() {
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (_) {}
+      render();
+    }
+
+    function normalizeCode(v) {
+      return String(v || "").trim().replace(/\s+/g, "");
+    }
+
+    function findOrCreateItem(query) {
+      const q = String(query || "").trim();
+      if (!q) return null;
+      const qLower = q.toLowerCase();
+      let item = state.items.find(
+        i => normalizeCode(i.barcode) === normalizeCode(q) ||
+             (i.sku && i.sku.toLowerCase() === qLower) ||
+             i.name.toLowerCase().includes(qLower)
+      );
+      if (!item) {
+        item = {
+          barcode: normalizeCode(q),
+          sku: "",
+          name: "Producto " + q,
+          total: 0,
+          entries: []
+        };
+        state.items.unshift(item);
+      }
+      return item;
+    }
+
+    function getSelectedItem() {
+      return state.items.find(i => i.barcode === state.selectedCode) || null;
+    }
+
+    function selectCode(code, sourceLabel) {
+      const item = findOrCreateItem(code);
+      if (!item) return;
+      state.selectedCode = item.barcode;
+      document.getElementById("codeInput").value = item.barcode;
+      saveState();
+      const qtyEl = document.getElementById("qtyInput");
+      qtyEl.value = "";
+      qtyEl.focus();
+      setStatus(
+        (sourceLabel ? sourceLabel + ": " : "") +
+        item.name + " — Ya llevas " + item.total + ". Escribe cuánto sumar."
+      );
+      document.getElementById("activeCard").scrollIntoView({ behavior: "smooth", block: "nearest" });
+    }
+
+    function applyQty(item, qty) {
+      item.total = Number((item.total + qty).toFixed(4));
+      item.entries = item.entries || [];
+      item.entries.push({ qty, at: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) });
+      saveState();
+      setStatus("Sumado +" + qty + " a " + item.name + ". Nuevo acumulado: " + item.total);
+    }
+
+    function commitAdd() {
+      const item = getSelectedItem();
+      if (!item) return;
+      const qty = parseFloat(document.getElementById("qtyInput").value);
+      if (isNaN(qty)) {
+        setStatus("Escribe una cantidad válida para sumar.");
+        return;
+      }
+      applyQty(item, qty);
+      document.getElementById("qtyInput").value = "";
+      document.getElementById("codeInput").value = "";
+      document.getElementById("codeInput").focus();
+    }
+
+    function undoLast() {
+      const item = getSelectedItem();
+      if (!item || !item.entries || !item.entries.length) return;
+      const last = item.entries.pop();
+      item.total = Number((item.total - last.qty).toFixed(4));
+      saveState();
+      setStatus("Deshecho +" + last.qty + " de " + item.name + ". Acumulado: " + item.total);
+    }
+
+    async function openStreamWithFallback() {
+      const attempts = [
+        { video: { facingMode: { ideal: "environment" } }, audio: false },
+        { video: { facingMode: "environment" }, audio: false },
+        { video: true, audio: false }
+      ];
+      let lastErr = null;
+      for (const constraints of attempts) {
+        try {
+          return await navigator.mediaDevices.getUserMedia(constraints);
+        } catch (err) {
+          lastErr = err;
+        }
+      }
+      throw lastErr || new Error("No se pudo abrir cámara");
+    }
+
+    async function toggleLiveScanner() {
+      if (scanning || codeReader || liveStream) {
+        stopScanner();
+        setStatus("Cámara cerrada.");
+        return;
+      }
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        setStatus("Este navegador no permite cámara en vivo. Usa 'Foto de etiqueta'.");
+        return;
+      }
+
+      const video = document.getElementById("videoEl");
+      const btn = document.getElementById("camBtn");
+      setStatus("Solicitando acceso a la cámara...");
+
+      try {
+        liveStream = await openStreamWithFallback();
+        video.srcObject = liveStream;
+        video.style.display = "block";
+        try { await video.play(); } catch (_) {}
+        scanning = true;
+        btn.textContent = "Detener cámara";
+
+        if (nativeDetector) {
+          setStatus("Cámara activa (lector nativo). Apunta al código...");
+          nativeLoop(video);
+        } else if (window.ZXing && window.ZXing.BrowserMultiFormatReader) {
+          setStatus("Cámara activa (lector ZXing). Apunta al código...");
+          codeReader = new window.ZXing.BrowserMultiFormatReader();
+          codeReader.decodeFromVideoElement(video, (result) => {
+            if (result && scanning) {
+              const raw = result.getText();
+              stopScanner();
+              selectCode(raw, "Escaneado");
+            }
+          });
+        } else {
+          setStatus("Cámara abierta sin lector automático. Usa 'Foto de etiqueta' o escribe el código.");
+        }
+      } catch (err) {
+        stopScanner();
+        const detail = (err && (err.name || err.message)) ? (err.name + ": " + err.message) : "permiso denegado";
+        setStatus("Error de cámara (" + detail + "). Usa 'Foto de etiqueta' o escribe el código.");
+      }
+    }
+
+    async function nativeLoop(video) {
+      if (!scanning || !nativeDetector) return;
+      if (video.readyState >= 2) {
+        try {
+          const codes = await nativeDetector.detect(video);
+          if (codes && codes.length) {
+            const raw = codes[0].rawValue;
+            stopScanner();
+            selectCode(raw, "Escaneado");
+            return;
+          }
+        } catch (_) {}
+      }
+      rafId = requestAnimationFrame(() => nativeLoop(video));
+    }
+
+    function stopScanner() {
+      scanning = false;
+      if (rafId) cancelAnimationFrame(rafId);
+      rafId = null;
+      if (codeReader) {
+        try { codeReader.reset(); } catch (_) {}
+        codeReader = null;
+      }
+      if (liveStream) {
+        liveStream.getTracks().forEach(t => t.stop());
+        liveStream = null;
+      }
+      const video = document.getElementById("videoEl");
+      video.srcObject = null;
+      video.style.display = "none";
+      document.getElementById("camBtn").textContent = "Escanear con cámara";
+    }
+
+    async function scanPhotoFile(event) {
+      const file = event.target.files && event.target.files[0];
+      if (!file) return;
+      const img = document.getElementById("photoPreview");
+      const url = URL.createObjectURL(file);
+      img.src = url;
+      img.style.display = "block";
+
+      if (nativeDetector) {
+        try {
+          const bmp = await createImageBitmap(file);
+          const codes = await nativeDetector.detect(bmp);
+          if (codes && codes.length) {
+            selectCode(codes[0].rawValue, "Leído en foto");
+            return;
+          }
+        } catch (_) {}
+      }
+
+      if (window.ZXing && window.ZXing.BrowserMultiFormatReader) {
+        try {
+          const reader = new window.ZXing.BrowserMultiFormatReader();
+          const res = await reader.decodeFromImageUrl(url);
+          if (res && res.getText()) {
+            selectCode(res.getText(), "Leído en foto");
+            return;
+          }
+        } catch (_) {}
+      }
+
+      setStatus("Foto cargada, pero no se detectó el código. Escríbelo arriba para ver si ya lo contaste.");
+    }
+
+    function buildCSVContent(prefixLabel) {
+      const rows = ["barcode,sku,product_name,total,entries_count"];
+      for (const item of state.items) {
+        const entries = item.entries || [];
+        rows.push(`="${item.barcode}",${item.sku},"${String(item.name).replace(/"/g, '""')}",${item.total},${entries.length}`);
+      }
+      const blob = new Blob(["\uFEFF" + rows.join("\n")], { type: "text/csv;charset=utf-8;" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = prefixLabel + "_" + new Date().toISOString().slice(0, 10) + ".csv";
+      a.click();
     }
 
     function render() {
-      const item = state.items.find(i => i.barcode === state.selected);
+      const item = getSelectedItem();
       const card = document.getElementById("activeCard");
       if (item) {
         card.style.display = "block";
         document.getElementById("activeName").textContent = item.name;
-        document.getElementById("activeMeta").textContent = "Código: " + item.barcode + " | SKU: " + (item.sku || "-");
+        document.getElementById("activeMeta").textContent = `Código: ${item.barcode}  |  SKU: ${item.sku || "-"}`;
         document.getElementById("activeTotal").textContent = item.total;
-      } else card.style.display = "none";
+        const entries = item.entries || [];
+        document.getElementById("activeHistory").textContent = entries.length
+          ? "Últimos sumados: " + entries.slice(-5).map(e => `+${e.qty} (${e.at})`).join(" · ")
+          : "Sin sumas registradas aún.";
+      } else {
+        card.style.display = "none";
+      }
 
       const counted = state.items.filter(i => i.total !== 0);
+      const totalUnits = counted.reduce((acc, i) => acc + i.total, 0);
       document.getElementById("countedSkus").textContent = counted.length;
-      document.getElementById("countedUnits").textContent = counted.reduce((a, b) => a + b.total, 0);
-      document.getElementById("countedBody").innerHTML = counted.map(i =>
-        `<tr data-code="${i.barcode}" style="cursor:pointer;"><td><b>${i.name}</b></td><td>${i.barcode}</td><td><b>${i.total}</b></td></tr>`
-      ).join("");
+      document.getElementById("countedUnits").textContent = totalUnits;
+
+      const tbody = document.getElementById("countedBody");
+      tbody.innerHTML = "";
+      counted.forEach(i => {
+        const tr = document.createElement("tr");
+        tr.innerHTML = `<td><strong>${i.name}</strong></td><td class="item-meta">${i.barcode}${i.sku ? " / " + i.sku : ""}</td><td class="pill-num">${i.total}</td>`;
+        tr.addEventListener("click", () => selectCode(i.barcode, "Reabierto"));
+        tbody.appendChild(tr);
+      });
     }
 
-    async function stopCam() {
-      if (raf) cancelAnimationFrame(raf); raf = null;
-      if (stream) { stream.getTracks().forEach(t => t.stop()); stream = null; }
-      const v = document.getElementById("videoEl"); v.srcObject = null; v.style.display = "none";
-      document.getElementById("camBtn").textContent = "Escanear con cámara";
-    }
+    document.getElementById("searchBtn").addEventListener("click", () => selectCode(document.getElementById("codeInput").value, "Seleccionado"));
+    document.getElementById("camBtn").addEventListener("click", toggleLiveScanner);
+    document.getElementById("photoFile").addEventListener("change", scanPhotoFile);
+    document.getElementById("addBtn").addEventListener("click", commitAdd);
+    document.getElementById("undoBtn").addEventListener("click", undoLast);
 
-    async function loopCam() {
-      const v = document.getElementById("videoEl");
-      if (!stream || !detector) return;
-      if (v.readyState >= 2) {
-        try {
-          const codes = await detector.detect(v);
-          if (codes && codes.length) { const val = codes[0].rawValue; await stopCam(); selectCode(val); return; }
-        } catch (_) {}
-      }
-      raf = requestAnimationFrame(loopCam);
-    }
+    document.querySelectorAll(".quick-btn").forEach(btn => {
+      btn.addEventListener("click", () => {
+        const item = getSelectedItem();
+        if (!item) return;
+        applyQty(item, Number(btn.dataset.add));
+      });
+    });
 
-    document.getElementById("searchBtn").onclick = () => selectCode(document.getElementById("codeInput").value);
-    document.getElementById("codeInput").onkeydown = (e) => { if (e.key === "Enter") selectCode(e.target.value); };
-
-    document.getElementById("camBtn").onclick = async () => {
-      if (stream) { await stopCam(); setStatus("Cámara cerrada."); return; }
-      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-        setStatus("Sin cámara en vivo aquí. Usa 'Foto de etiqueta'."); return;
-      }
-      try {
-        stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: "environment" } }, audio: false });
-        const v = document.getElementById("videoEl");
-        v.srcObject = stream; v.style.display = "block"; await v.play();
-        document.getElementById("camBtn").textContent = "Detener cámara";
-        setStatus(detector ? "Cámara activa..." : "Cámara abierta (sin lector automático en este navegador; usa Foto o escribe el código).");
-        if (detector) loopCam();
-      } catch (err) {
-        await stopCam();
-        setStatus("Error de cámara: " + (err.name || err.message || "denegada"));
-      }
-    };
-
-    document.getElementById("photoFile").onchange = async (e) => {
-      const f = e.target.files && e.target.files[0]; if (!f) return;
-      if (!detector) { setStatus("Foto cargada. Escribe el código arriba."); return; }
-      try {
-        const bmp = await createImageBitmap(f);
-        const codes = await detector.detect(bmp);
-        if (codes && codes.length) selectCode(codes[0].rawValue);
-        else setStatus("No se leyó código en la foto. Escríbelo arriba.");
-      } catch (_) { setStatus("No se pudo leer la foto."); }
-    };
-
-    document.getElementById("addBtn").onclick = () => {
-      const item = state.items.find(i => i.barcode === state.selected);
-      const q = parseFloat(document.getElementById("qtyInput").value);
-      if (!item || isNaN(q)) return;
-      item.total = Number((item.total + q).toFixed(4));
-      document.getElementById("qtyInput").value = "";
-      document.getElementById("codeInput").value = "";
-      save();
-    };
-
-    document.getElementById("undoBtn").onclick = () => {
-      const item = state.items.find(i => i.barcode === state.selected);
-      if (!item) return;
-      item.total = 0; save();
-    };
-
-    document.getElementById("openCatBtn").onclick = () => { document.getElementById("catalogModal").style.display = "flex"; };
-    document.getElementById("closeCatBtn").onclick = () => { document.getElementById("catalogModal").style.display = "none"; };
-    document.getElementById("saveCatBtn").onclick = () => {
-      const lines = document.getElementById("catalogText").value.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
-      const map = new Map(state.items.map(i => [norm(i.barcode), i]));
-      const next = [];
-      for (const l of lines) {
-        const p = l.split(/[,;\t]/).map(s => s.replace(/^"|"$/g,"").trim());
-        const b = norm(p[0] || ""); if (!b || b.toLowerCase() === "barcode") continue;
-        const prev = map.get(b);
-        next.push({ barcode: b, sku: p[1] || "", name: p.slice(2).join(",") || ("Producto " + b), total: prev ? prev.total : 0 });
-      }
-      if (next.length) { state.items = next; save(); }
+    document.getElementById("openCatBtn").addEventListener("click", () => {
+      document.getElementById("catalogModal").style.display = "flex";
+    });
+    document.getElementById("closeCatBtn").addEventListener("click", () => {
       document.getElementById("catalogModal").style.display = "none";
-      setStatus("Catálogo guardado (" + state.items.length + " ítems).");
-    };
+    });
+    document.getElementById("saveCatBtn").addEventListener("click", () => {
+      const lines = document.getElementById("catalogText").value
+        .split(/\r?\n/)
+        .map(l => l.trim())
+        .filter(Boolean);
+      if (!lines.length) return;
 
-    document.getElementById("exportBtn").onclick = () => {
-      const rows = ["barcode,sku,product_name,total"].concat(state.items.map(i => `="${i.barcode}",${i.sku},"${i.name.replace(/"/g,'""')}",${i.total}`));
-      const a = document.createElement("a");
-      a.href = URL.createObjectURL(new Blob(["\uFEFF" + rows.join("\n")], { type: "text/csv;charset=utf-8;" }));
-      a.download = "conteo_kingzak.csv"; a.click();
-    };
+      const existingMap = new Map(state.items.map(i => [normalizeCode(i.barcode), i]));
+      const nextItems = [];
 
-    document.getElementById("resetBtn").onclick = async () => {
-      if (!confirm("¿Reiniciar conteos a 0?")) return;
-      await stopCam();
-      state.items.forEach(i => i.total = 0); state.selected = null; save();
-      setStatus("Reiniciado.");
-    };
+      for (const line of lines) {
+        const parts = line.split(/[,;\t]/).map(s => s.replace(/^"|"$/g, "").trim());
+        const barcode = normalizeCode(parts[0] || "");
+        if (!barcode || barcode.toLowerCase() === "barcode") continue;
+        const sku = parts[1] || "";
+        const name = parts.slice(2).join(",") || ("Producto " + barcode);
+        const prev = existingMap.get(barcode);
+        nextItems.push({
+          barcode,
+          sku: sku || (prev ? prev.sku : ""),
+          name,
+          total: prev ? prev.total : 0,
+          entries: prev ? (prev.entries || []) : []
+        });
+      }
 
-    document.getElementById("countedBody").onclick = (e) => {
-      const tr = e.target.closest("tr"); if (tr && tr.dataset.code) selectCode(tr.dataset.code);
-    };
+      for (const prev of state.items) {
+        if (prev.total !== 0 && !nextItems.some(n => normalizeCode(n.barcode) === normalizeCode(prev.barcode))) {
+          nextItems.unshift(prev);
+        }
+      }
+
+      state.items = nextItems;
+      saveState();
+      document.getElementById("catalogModal").style.display = "none";
+      setStatus("Catálogo actualizado con " + nextItems.length + " productos.");
+    });
+
+    document.getElementById("exportBtn").addEventListener("click", () => {
+      buildCSVContent("kingzak_conteo");
+    });
+
+    document.getElementById("resetBtn").addEventListener("click", () => {
+      const counted = state.items.filter(i => i.total !== 0);
+      if (!counted.length) {
+        setStatus("No hay conteos activos para reiniciar.");
+        return;
+      }
+      if (!confirm("Se guardará un respaldo local y se descargará un CSV antes de reiniciar. ¿Continuar?")) return;
+
+      try {
+        localStorage.setItem(BACKUP_KEY, JSON.stringify({ savedAt: new Date().toISOString(), state }));
+      } catch (_) {}
+      buildCSVContent("kingzak_respaldo_pre_reinicio");
+
+      const typed = prompt("Escribe REINICIAR en mayúsculas para borrar todos los totales (el catálogo se mantiene):");
+      if (typed !== "REINICIAR") {
+        setStatus("Reinicio cancelado. Tus conteos siguen intactos.");
+        return;
+      }
+
+      stopScanner();
+      state.items.forEach(i => { i.total = 0; i.entries = []; });
+      state.selectedCode = null;
+      saveState();
+      setStatus("Respaldo guardado y conteo reiniciado a 0.");
+    });
+
+    document.getElementById("codeInput").addEventListener("keydown", e => {
+      if (e.key === "Enter") { e.preventDefault(); selectCode(e.target.value, "Seleccionado"); }
+    });
+    document.getElementById("qtyInput").addEventListener("keydown", e => {
+      if (e.key === "Enter") { e.preventDefault(); commitAdd(); }
+    });
 
     render();
   </script>
