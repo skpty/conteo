@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="es">
 <head>
@@ -181,6 +180,7 @@
 
       <div class="row" style="margin-top:8px;">
         <button class="btn-green" id="camBtn" type="button">Escanear con cámara</button>
+        <button class="btn-slate" id="snapBtn" type="button" style="display:none;">Capturar frame</button>
         <label class="btn btn-slate">
           Foto de etiqueta
           <input id="photoFile" type="file" accept="image/*" capture="environment" style="display:none;" />
@@ -190,6 +190,7 @@
 
       <div id="statusBox" class="status">Listo.</div>
       <video id="videoEl" playsinline muted autoplay></video>
+      <canvas id="workCanvas" style="display:none;"></canvas>
       <img id="photoPreview" alt="Etiqueta" />
     </div>
 
@@ -239,7 +240,7 @@
   </div>
 
   <script>
-    const STORAGE_KEY = "kingzak_app_v3";
+    const STORAGE_KEY = "kingzak_app_v4";
     const BACKUP_KEY = "kingzak_backup_v1";
     const DEFAULT_ITEMS = [
       { barcode: "763615013116", sku: "19108", name: "BAG TALL KITCHEN -1311", total: 0, entries: [] },
@@ -248,11 +249,10 @@
     ];
 
     let state = loadState();
-    let codeReader = null;
     let scanning = false;
     let nativeDetector = null;
     let liveStream = null;
-    let rafId = null;
+    let pollTimer = null;
 
     if ("BarcodeDetector" in window) {
       try {
@@ -402,8 +402,54 @@
       throw lastErr || new Error("No se pudo abrir cámara");
     }
 
+    function captureVideoToCanvas() {
+      const video = document.getElementById("videoEl");
+      const canvas = document.getElementById("workCanvas");
+      if (!video || video.readyState < 2 || !video.videoWidth || !video.videoHeight) return null;
+      canvas.width = video.videoWidth;
+      canvas.height = video.videoHeight;
+      const ctx = canvas.getContext("2d");
+      ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+      return canvas;
+    }
+
+    async function decodeCanvas(canvas) {
+      if (!canvas) return null;
+      if (nativeDetector) {
+        try {
+          const codes = await nativeDetector.detect(canvas);
+          if (codes && codes.length && codes[0].rawValue) return codes[0].rawValue;
+        } catch (_) {}
+      }
+      if (window.ZXing && window.ZXing.BrowserMultiFormatReader) {
+        try {
+          const dataUrl = canvas.toDataURL("image/jpeg", 0.92);
+          const reader = new window.ZXing.BrowserMultiFormatReader(buildZXingHints());
+          const res = await reader.decodeFromImageUrl(dataUrl);
+          if (res && res.getText()) return res.getText();
+        } catch (_) {}
+      }
+      return null;
+    }
+
+    async function captureFrameNow() {
+      const canvas = captureVideoToCanvas();
+      if (!canvas) {
+        setStatus("Espera un segundo a que enfoco el video y vuelve a tocar Capturar frame.");
+        return;
+      }
+      setStatus("Analizando frame...");
+      const code = await decodeCanvas(canvas);
+      if (code) {
+        stopScanner();
+        selectCode(code, "Capturado");
+      } else {
+        setStatus("No se leyó el código en el frame. Prueba Foto de etiqueta o escribe el código.");
+      }
+    }
+
     async function toggleLiveScanner() {
-      if (scanning || codeReader || liveStream) {
+      if (scanning || liveStream) {
         stopScanner();
         setStatus("Cámara cerrada.");
         return;
@@ -415,32 +461,28 @@
 
       const video = document.getElementById("videoEl");
       const btn = document.getElementById("camBtn");
+      const snapBtn = document.getElementById("snapBtn");
       setStatus("Solicitando acceso a la cámara...");
 
       try {
         liveStream = await openStreamWithFallback();
         video.srcObject = liveStream;
         video.style.display = "block";
+        snapBtn.style.display = "inline-flex";
         try { await video.play(); } catch (_) {}
         scanning = true;
         btn.textContent = "Detener cámara";
+        setStatus("Cámara activa. Apunta al código o toca 'Capturar frame'.");
 
-        if (nativeDetector) {
-          setStatus("Cámara activa (lector nativo). Apunta al código...");
-          nativeLoop(video);
-        } else if (window.ZXing && window.ZXing.BrowserMultiFormatReader) {
-          setStatus("Cámara activa (lector ZXing HD). Apunta al código...");
-          codeReader = new window.ZXing.BrowserMultiFormatReader(buildZXingHints(), 250);
-          codeReader.decodeFromVideoElement(video, (result) => {
-            if (result && scanning) {
-              const raw = result.getText();
-              stopScanner();
-              selectCode(raw, "Escaneado");
-            }
-          });
-        } else {
-          setStatus("Cámara abierta sin lector automático. Usa 'Foto de etiqueta' o escribe el código.");
-        }
+        pollTimer = setInterval(async () => {
+          if (!scanning) return;
+          const canvas = captureVideoToCanvas();
+          const code = await decodeCanvas(canvas);
+          if (code && scanning) {
+            stopScanner();
+            selectCode(code, "Escaneado");
+          }
+        }, 700);
       } catch (err) {
         stopScanner();
         const detail = (err && (err.name || err.message)) ? (err.name + ": " + err.message) : "permiso denegado";
@@ -448,30 +490,9 @@
       }
     }
 
-    async function nativeLoop(video) {
-      if (!scanning || !nativeDetector) return;
-      if (video.readyState >= 2) {
-        try {
-          const codes = await nativeDetector.detect(video);
-          if (codes && codes.length) {
-            const raw = codes[0].rawValue;
-            stopScanner();
-            selectCode(raw, "Escaneado");
-            return;
-          }
-        } catch (_) {}
-      }
-      rafId = requestAnimationFrame(() => nativeLoop(video));
-    }
-
     function stopScanner() {
       scanning = false;
-      if (rafId) cancelAnimationFrame(rafId);
-      rafId = null;
-      if (codeReader) {
-        try { codeReader.reset(); } catch (_) {}
-        codeReader = null;
-      }
+      if (pollTimer) { clearInterval(pollTimer); pollTimer = null; }
       if (liveStream) {
         liveStream.getTracks().forEach(t => t.stop());
         liveStream = null;
@@ -479,6 +500,7 @@
       const video = document.getElementById("videoEl");
       video.srcObject = null;
       video.style.display = "none";
+      document.getElementById("snapBtn").style.display = "none";
       document.getElementById("camBtn").textContent = "Escanear con cámara";
     }
 
@@ -561,6 +583,7 @@
 
     document.getElementById("searchBtn").addEventListener("click", () => selectCode(document.getElementById("codeInput").value, "Seleccionado"));
     document.getElementById("camBtn").addEventListener("click", toggleLiveScanner);
+    document.getElementById("snapBtn").addEventListener("click", captureFrameNow);
     document.getElementById("photoFile").addEventListener("change", scanPhotoFile);
     document.getElementById("addBtn").addEventListener("click", commitAdd);
     document.getElementById("undoBtn").addEventListener("click", undoLast);
