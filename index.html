@@ -1,0 +1,586 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>KINGZAK Conteo</title>
+  <script src="https://unpkg.com/@zxing/library@0.21.3/umd/index.min.js"></script>
+  <style>
+    :root {
+      --bg: #0b1120;
+      --card: #151e32;
+      --card-2: #1e293b;
+      --border: #334155;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #22c55e;
+      --accent-dark: #052e16;
+      --warn: #f59e0b;
+      --danger: #ef4444;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 14px;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+    }
+    .wrap { max-width: 760px; margin: 0 auto; display: flex; flex-direction: column; gap: 12px; }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 16px;
+    }
+    h1 { margin: 0 0 4px; font-size: 20px; }
+    .sub { color: var(--muted); font-size: 13px; margin-bottom: 12px; }
+    .row { display: flex; gap: 8px; flex-wrap: wrap; }
+    input, select {
+      flex: 1;
+      min-width: 170px;
+      padding: 12px 14px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--text);
+      font-size: 16px;
+    }
+    button, label.btn {
+      padding: 12px 14px;
+      border-radius: 12px;
+      border: 0;
+      font-size: 15px;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      text-decoration: none;
+    }
+    .btn-green { background: var(--accent); color: var(--accent-dark); }
+    .btn-slate { background: var(--card-2); color: var(--text); border: 1px solid var(--border); }
+    .btn-amber { background: var(--warn); color: #1f1300; }
+    .btn-red { background: var(--danger); color: #fff; }
+    .status {
+      margin-top: 10px;
+      padding: 10px 12px;
+      border-radius: 12px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      font-size: 13px;
+      color: #cbd5e1;
+    }
+    .active-card {
+      border: 2px solid var(--accent);
+      background: linear-gradient(180deg, #16263a 0%, var(--card) 100%);
+      display: none;
+    }
+    .badge {
+      display: inline-block;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: rgba(34, 197, 94, 0.16);
+      color: #86efac;
+      font-size: 12px;
+      font-weight: 700;
+      margin-bottom: 6px;
+    }
+    .item-title { font-size: 20px; font-weight: 800; margin: 2px 0; }
+    .item-meta { color: var(--muted); font-size: 13px; }
+    .big-total {
+      margin: 12px 0;
+      padding: 14px;
+      border-radius: 14px;
+      background: var(--bg);
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 12px;
+    }
+    .big-total span:first-child { color: var(--muted); font-size: 14px; }
+    .big-total strong { color: #4ade80; font-size: 36px; line-height: 1; }
+    .quick-row { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 10px; }
+    .quick-btn { padding: 9px 12px; font-size: 14px; border-radius: 10px; background: var(--card-2); color: var(--text); border: 1px solid var(--border); }
+    video {
+      width: 100%;
+      max-height: 300px;
+      border-radius: 14px;
+      background: #000;
+      margin-top: 10px;
+      display: none;
+      object-fit: cover;
+    }
+    #photoPreview {
+      max-width: 100%;
+      max-height: 220px;
+      border-radius: 12px;
+      margin-top: 10px;
+      display: none;
+    }
+    table { width: 100%; border-collapse: collapse; font-size: 14px; }
+    th, td { padding: 10px 8px; border-bottom: 1px solid var(--border); text-align: left; }
+    tbody tr { cursor: pointer; }
+    tbody tr:hover { background: rgba(255,255,255,0.04); }
+    .pill-num { font-weight: 800; color: #4ade80; font-size: 16px; }
+    .history-list { margin-top: 10px; font-size: 12px; color: var(--muted); }
+    .modal-backdrop {
+      position: fixed; inset: 0; background: rgba(0,0,0,0.72);
+      display: none; align-items: center; justify-content: center; padding: 16px; z-index: 50;
+    }
+    .modal {
+      width: 100%; max-width: 560px; background: var(--card); border: 1px solid var(--border);
+      border-radius: 16px; padding: 16px;
+    }
+    textarea {
+      width: 100%; min-height: 150px; border-radius: 12px; border: 1px solid var(--border);
+      background: var(--bg); color: var(--text); padding: 12px; font-size: 13px; font-family: monospace;
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="card">
+      <h1>KINGZAK Conteo — Pasillo / Bodega</h1>
+      <div class="sub">Guarda automáticamente en Safari. Si vuelves a encontrar un producto en otro pasillo, te muestra arriba lo ya contado para sumar encima.</div>
+
+      <div class="row">
+        <input id="codeInput" placeholder="Escanea código, SKU o escribe nombre" autocomplete="off" />
+        <button class="btn-slate" onclick="searchInput()">Buscar</button>
+      </div>
+
+      <div class="row" style="margin-top:8px;">
+        <button class="btn-green" id="camBtn" onclick="toggleLiveScanner()">Escanear con cámara</button>
+        <label class="btn btn-slate">
+          Foto de etiqueta
+          <input id="photoFile" type="file" accept="image/*" capture="environment" style="display:none;" onchange="scanPhotoFile(event)" />
+        </label>
+        <button class="btn-slate" onclick="openCatalogModal()">Cargar catálogo CSV</button>
+      </div>
+
+      <div id="statusBox" class="status">Listo. Puedes escanear con cámara, tomar foto de etiqueta o escribir el código.</div>
+      <video id="videoEl" playsinline muted autoplay></video>
+      <img id="photoPreview" alt="Etiqueta" />
+    </div>
+
+    <div class="card active-card" id="activeCard">
+      <div class="badge">YA ENCONTRADO / SELECCIONADO</div>
+      <div class="item-title" id="activeName">-</div>
+      <div class="item-meta" id="activeMeta">-</div>
+
+      <div class="big-total">
+        <span>Ya contado en total</span>
+        <strong id="activeTotal">0</strong>
+      </div>
+
+      <div class="quick-row">
+        <button class="quick-btn" onclick="quickAdd(1)">+1</button>
+        <button class="quick-btn" onclick="quickAdd(6)">+6</button>
+        <button class="quick-btn" onclick="quickAdd(12)">+12</button>
+        <button class="quick-btn" onclick="quickAdd(24)">+24</button>
+      </div>
+
+      <div class="row">
+        <input id="qtyInput" type="number" step="any" inputmode="decimal" placeholder="Cantidad a sumar aquí (ej. 8)" />
+        <button class="btn-green" onclick="commitAdd()">Sumar al total</button>
+        <button class="btn-slate" onclick="undoLast()">Deshacer último</button>
+      </div>
+      <div class="history-list" id="activeHistory"></div>
+    </div>
+
+    <div class="card">
+      <div class="row" style="justify-content:space-between;align-items:center;margin-bottom:8px;">
+        <div>
+          <strong>Productos contados: <span id="countedSkus">0</span></strong>
+          <span class="item-meta" style="margin-left:8px;">Unidades totales: <strong id="countedUnits" style="color:#4ade80;">0</strong></span>
+        </div>
+        <div class="row">
+          <button class="btn-slate" onclick="exportCSV()">Exportar CSV</button>
+          <button class="btn-red" onclick="resetCounts()">Reiniciar conteo</button>
+        </div>
+      </div>
+
+      <div style="overflow-x:auto;">
+        <table>
+          <thead>
+            <tr>
+              <th>Producto</th>
+              <th>Código / SKU</th>
+              <th>Total</th>
+            </tr>
+          </thead>
+          <tbody id="countedBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal-backdrop" id="catalogModal">
+    <div class="modal">
+      <h3 style="margin:0 0 8px;">Cargar o reemplazar catálogo (CSV)</h3>
+      <div class="sub">Pega filas en formato <code>barcode,sku,name</code> (sin encabezado o con encabezado). Se conservarán los totales ya contados si coinciden por código.</div>
+      <textarea id="catalogText" placeholder="763615013116,19108,BAG TALL KITCHEN -1311&#10;763615013123,22757,BAG TALL KITCHEN -1312"></textarea>
+      <div class="row" style="margin-top:10px;justify-content:flex-end;">
+        <button class="btn-slate" onclick="closeCatalogModal()">Cancelar</button>
+        <button class="btn-green" onclick="importCatalog()">Guardar catálogo</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const STORAGE_KEY = "kingzak_app_v2";
+    const DEFAULT_ITEMS = [
+      { barcode: "763615013116", sku: "19108", name: "BAG TALL KITCHEN -1311", total: 0, entries: [] },
+      { barcode: "763615013123", sku: "22757", name: "BAG TALL KITCHEN -1312", total: 0, entries: [] },
+      { barcode: "763615013147", sku: "19383", name: "BAG TALL KITCHEN -1314", total: 0, entries: [] }
+    ];
+
+    let state = loadState();
+    let codeReader = null;
+    let scanning = false;
+    let nativeDetector = null;
+    let liveStream = null;
+    let rafId = null;
+
+    if ("BarcodeDetector" in window) {
+      try {
+        nativeDetector = new BarcodeDetector({
+          formats: ["ean_13", "ean_8", "upc_a", "upc_e", "code_128", "code_39", "itf", "qr_code"]
+        });
+      } catch (_) {
+        nativeDetector = null;
+      }
+    }
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed && Array.isArray(parsed.items)) return parsed;
+        }
+      } catch (_) {}
+      return { items: DEFAULT_ITEMS, selectedCode: null };
+    }
+
+    function saveState() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      render();
+    }
+
+    function setStatus(msg) {
+      document.getElementById("statusBox").textContent = msg;
+    }
+
+    function normalizeCode(v) {
+      return String(v || "").trim().replace(/\s+/g, "");
+    }
+
+    function findOrCreateItem(query) {
+      const q = String(query || "").trim();
+      if (!q) return null;
+      const qLower = q.toLowerCase();
+      let item = state.items.find(
+        i => normalizeCode(i.barcode) === normalizeCode(q) ||
+             (i.sku && i.sku.toLowerCase() === qLower) ||
+             i.name.toLowerCase().includes(qLower)
+      );
+      if (!item) {
+        item = {
+          barcode: normalizeCode(q),
+          sku: "",
+          name: "Producto " + q,
+          total: 0,
+          entries: []
+        };
+        state.items.unshift(item);
+      }
+      return item;
+    }
+
+    function selectCode(code, sourceLabel) {
+      const item = findOrCreateItem(code);
+      if (!item) return;
+      state.selectedCode = item.barcode;
+      document.getElementById("codeInput").value = item.barcode;
+      saveState();
+      const qtyEl = document.getElementById("qtyInput");
+      qtyEl.value = "";
+      qtyEl.focus();
+      setStatus(
+        (sourceLabel ? sourceLabel + ": " : "") +
+        item.name + " — Ya llevas " + item.total + ". Escribe cuánto sumar."
+      );
+      document.getElementById("activeCard").scrollIntoView({ behavior: "smooth", block: "nearest" });
+    }
+
+    function searchInput() {
+      const val = document.getElementById("codeInput").value.trim();
+      if (!val) return;
+      selectCode(val, "Seleccionado");
+    }
+
+    function quickAdd(n) {
+      const item = getSelectedItem();
+      if (!item) return;
+      applyQty(item, n);
+    }
+
+    function commitAdd() {
+      const item = getSelectedItem();
+      if (!item) return;
+      const qty = parseFloat(document.getElementById("qtyInput").value);
+      if (isNaN(qty)) {
+        setStatus("Escribe una cantidad válida para sumar.");
+        return;
+      }
+      applyQty(item, qty);
+      document.getElementById("qtyInput").value = "";
+      document.getElementById("codeInput").value = "";
+      document.getElementById("codeInput").focus();
+    }
+
+    function applyQty(item, qty) {
+      item.total = Number((item.total + qty).toFixed(4));
+      item.entries.push({ qty, at: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) });
+      saveState();
+      setStatus("Sumado +" + qty + " a " + item.name + ". Nuevo acumulado: " + item.total);
+    }
+
+    function undoLast() {
+      const item = getSelectedItem();
+      if (!item || !item.entries.length) return;
+      const last = item.entries.pop();
+      item.total = Number((item.total - last.qty).toFixed(4));
+      saveState();
+      setStatus("Deshecho +" + last.qty + " de " + item.name + ". Acumulado: " + item.total);
+    }
+
+    function getSelectedItem() {
+      return state.items.find(i => i.barcode === state.selectedCode) || null;
+    }
+
+    async function toggleLiveScanner() {
+      if (scanning) {
+        stopScanner();
+        setStatus("Cámara cerrada.");
+        return;
+      }
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        setStatus("Este navegador no permite cámara en vivo aquí. Usa 'Foto de etiqueta'.");
+        return;
+      }
+
+      const video = document.getElementById("videoEl");
+      const btn = document.getElementById("camBtn");
+
+      try {
+        liveStream = await navigator.mediaDevices.getUserMedia({
+          video: { facingMode: { ideal: "environment" } },
+          audio: false
+        });
+        video.srcObject = liveStream;
+        video.style.display = "block";
+        scanning = true;
+        btn.textContent = "Detener cámara";
+        setStatus("Cámara activa. Apunta al código de barras...");
+
+        if (nativeDetector) {
+          nativeLoop(video);
+        } else if (window.ZXing && window.ZXing.BrowserMultiFormatReader) {
+          codeReader = new window.ZXing.BrowserMultiFormatReader();
+          codeReader.decodeFromVideoElement(video, (result) => {
+            if (result && scanning) {
+              const raw = result.getText();
+              stopScanner();
+              selectCode(raw, "Escaneado");
+            }
+          });
+        } else {
+          setStatus("Cámara abierta, pero sin decodificador en vivo. Usa 'Foto de etiqueta' o escribe el código.");
+        }
+      } catch (err) {
+        stopScanner();
+        setStatus("No se pudo abrir la cámara (" + (err.name || "permiso denegado") + "). Revisa Ajustes > Safari > Cámara o usa 'Foto de etiqueta'.");
+      }
+    }
+
+    async function nativeLoop(video) {
+      if (!scanning || !nativeDetector) return;
+      if (video.readyState >= 2) {
+        try {
+          const codes = await nativeDetector.detect(video);
+          if (codes && codes.length) {
+            const raw = codes[0].rawValue;
+            stopScanner();
+            selectCode(raw, "Escaneado");
+            return;
+          }
+        } catch (_) {}
+      }
+      rafId = requestAnimationFrame(() => nativeLoop(video));
+    }
+
+    function stopScanner() {
+      scanning = false;
+      if (rafId) cancelAnimationFrame(rafId);
+      rafId = null;
+      if (codeReader) {
+        try { codeReader.reset(); } catch (_) {}
+        codeReader = null;
+      }
+      if (liveStream) {
+        liveStream.getTracks().forEach(t => t.stop());
+        liveStream = null;
+      }
+      const video = document.getElementById("videoEl");
+      video.srcObject = null;
+      video.style.display = "none";
+      document.getElementById("camBtn").textContent = "Escanear con cámara";
+    }
+
+    async function scanPhotoFile(event) {
+      const file = event.target.files && event.target.files[0];
+      if (!file) return;
+      const img = document.getElementById("photoPreview");
+      const url = URL.createObjectURL(file);
+      img.src = url;
+      img.style.display = "block";
+
+      if (nativeDetector) {
+        try {
+          const bmp = await createImageBitmap(file);
+          const codes = await nativeDetector.detect(bmp);
+          if (codes && codes.length) {
+            selectCode(codes[0].rawValue, "Leído en foto");
+            return;
+          }
+        } catch (_) {}
+      }
+
+      if (window.ZXing && window.ZXing.BrowserMultiFormatReader) {
+        try {
+          const reader = new window.ZXing.BrowserMultiFormatReader();
+          const res = await reader.decodeFromImageUrl(url);
+          if (res && res.getText()) {
+            selectCode(res.getText(), "Leído en foto");
+            return;
+          }
+        } catch (_) {}
+      }
+
+      setStatus("Foto cargada, pero no se detectó el código automáticamente. Escríbelo arriba para ver si ya lo contaste.");
+    }
+
+    function openCatalogModal() {
+      document.getElementById("catalogModal").style.display = "flex";
+    }
+
+    function closeCatalogModal() {
+      document.getElementById("catalogModal").style.display = "none";
+    }
+
+    function importCatalog() {
+      const lines = document.getElementById("catalogText").value
+        .split(/?
+/)
+        .map(l => l.trim())
+        .filter(Boolean);
+      if (!lines.length) return;
+
+      const existingMap = new Map(state.items.map(i => [normalizeCode(i.barcode), i]));
+      const nextItems = [];
+
+      for (const line of lines) {
+        const parts = line.split(/[,	;]/).map(s => s.replace(/^"|"$/g, "").trim());
+        const barcode = normalizeCode(parts[0] || "");
+        if (!barcode || barcode.toLowerCase() === "barcode") continue;
+        const sku = parts[1] || "";
+        const name = parts.slice(2).join(",") || ("Producto " + barcode);
+        const prev = existingMap.get(barcode);
+        nextItems.push({
+          barcode,
+          sku: sku || (prev ? prev.sku : ""),
+          name,
+          total: prev ? prev.total : 0,
+          entries: prev ? prev.entries : []
+        });
+      }
+
+      for (const prev of state.items) {
+        if (prev.total !== 0 && !nextItems.some(n => normalizeCode(n.barcode) === normalizeCode(prev.barcode))) {
+          nextItems.unshift(prev);
+        }
+      }
+
+      state.items = nextItems;
+      saveState();
+      closeCatalogModal();
+      setStatus("Catálogo actualizado con " + nextItems.length + " productos.");
+    }
+
+    function exportCSV() {
+      const rows = ["barcode,sku,product_name,total,entries_count"];
+      for (const item of state.items) {
+        const safeName = '"' + String(item.name).replace(/"/g, '""') + '"';
+        rows.push(`="${item.barcode}",${item.sku},"${item.name.replace(/"/g,'""')}",${item.total},${item.entries.length}`);
+      }
+      const blob = new Blob(["﻿" + rows.join("
+")], { type: "text/csv;charset=utf-8;" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = "kingzak_conteo_" + new Date().toISOString().slice(0, 10) + ".csv";
+      a.click();
+    }
+
+    function resetCounts() {
+      if (!confirm("¿Reiniciar todos los conteos a 0? El catálogo se mantiene.")) return;
+      state.items.forEach(i => { i.total = 0; i.entries = []; });
+      state.selectedCode = null;
+      saveState();
+      setStatus("Conteo reiniciado a 0.");
+    }
+
+    function render() {
+      const item = getSelectedItem();
+      const card = document.getElementById("activeCard");
+      if (item) {
+        card.style.display = "block";
+        document.getElementById("activeName").textContent = item.name;
+        document.getElementById("activeMeta").textContent = `Código: ${item.barcode}  |  SKU: ${item.sku || "-"}`;
+        document.getElementById("activeTotal").textContent = item.total;
+        document.getElementById("activeHistory").textContent = item.entries.length
+          ? "Últimos sumados: " + item.entries.slice(-5).map(e => `+${e.qty} (${e.at})`).join(" · ")
+          : "Sin sumas registradas aún.";
+      } else {
+        card.style.display = "none";
+      }
+
+      const counted = state.items.filter(i => i.total !== 0);
+      const totalUnits = counted.reduce((acc, i) => acc + i.total, 0);
+      document.getElementById("countedSkus").textContent = counted.length;
+      document.getElementById("countedUnits").textContent = totalUnits;
+
+      document.getElementById("countedBody").innerHTML = counted.map(i => `
+        <tr onclick="selectCode('${i.barcode}', 'Reabierto')">
+          <td><strong>${i.name}</strong></td>
+          <td class="item-meta">${i.barcode}${i.sku ? " / " + i.sku : ""}</td>
+          <td class="pill-num">${i.total}</td>
+        </tr>
+      `).join("");
+    }
+
+    document.getElementById("codeInput").addEventListener("keydown", e => {
+      if (e.key === "Enter") { e.preventDefault(); searchInput(); }
+    });
+    document.getElementById("qtyInput").addEventListener("keydown", e => {
+      if (e.key === "Enter") { e.preventDefault(); commitAdd(); }
+    });
+
+    render();
+  </script>
+</body>
+</html>
