@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="es">
 <head>
@@ -99,14 +100,14 @@
       font-size: 16px;
       outline: none;
     }
-    .row > input, .row > select { flex: 1; width: auto; min-width: 130px; }
+    .row > input, .row > select { flex: 1; width: auto; min-width: 120px; }
     input:focus, select:focus, textarea:focus { border-color: var(--brand-2); background: #ffffff; }
 
-    .qty-box { display: flex; gap: 8px; align-items: stretch; margin-bottom: 6px; }
-    .qty-box input { font-size: 18px; font-weight: 800; padding: 10px 12px; background: #ffffff; }
+    .qty-box { display: flex; gap: 6px; align-items: stretch; margin-bottom: 6px; }
+    .qty-box input { font-size: 17px; font-weight: 800; padding: 10px 12px; background: #ffffff; min-width: 0; flex: 1; }
 
     button, label.btn {
-      padding: 11px 14px;
+      padding: 11px 13px;
       border-radius: 13px;
       border: 0;
       font-size: 14px;
@@ -220,6 +221,11 @@
       background: var(--surface);
       color: var(--text);
       border: 1px solid var(--border);
+    }
+    .quick-btn.minus-mode {
+      background: var(--warn-soft);
+      color: var(--warn);
+      border-color: #fcd34d;
     }
     .history-list { font-size: 11px; color: var(--muted); margin-top: 6px; }
 
@@ -335,9 +341,11 @@
     }
     .modal {
       width: 100%; max-width: 580px; background: var(--card); border: 1px solid var(--border);
-      border-radius: 20px; padding: 16px;
+      border-radius: 20px; padding: 16px; max-height: 90vh; overflow-y: auto;
     }
     textarea { min-height: 150px; font-size: 13px; font-family: monospace; }
+    .checkbox-line { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--text); margin: 10px 0 4px; }
+    .checkbox-line input { width: auto; }
   </style>
 </head>
 <body>
@@ -350,7 +358,7 @@
   </header>
 
   <main class="wrap">
-    <!-- Tarjeta activa compacta (oculta al Guardar, reabre con su último total) -->
+    <!-- Tarjeta activa compacta -->
     <section class="card active-card" id="activeCard">
       <div class="row" style="justify-content:space-between;margin-bottom:3px;">
         <span class="badge">ACTIVO</span>
@@ -368,24 +376,28 @@
       </div>
 
       <div class="qty-box">
-        <input id="qtyInput" type="number" step="any" inputmode="decimal" placeholder="+ cantidad extra (ej. 5)" />
+        <input id="qtyInput" type="number" step="any" inputmode="decimal" placeholder="cantidad (ej. 5 o -2)" />
         <button class="btn-brand" id="addBtn" type="button">Sumar</button>
+        <button class="btn-soft" id="subBtn" type="button">Restar</button>
       </div>
 
       <div class="row" style="justify-content:space-between;gap:6px;">
-        <div class="quick-row">
-          <button class="quick-btn" type="button" data-add="1">+1</button>
-          <button class="quick-btn" type="button" data-add="6">+6</button>
-          <button class="quick-btn" type="button" data-add="12">+12</button>
-          <button class="quick-btn" type="button" data-add="24">+24</button>
+        <div class="quick-row" id="quickRow">
+          <button class="quick-btn" type="button" data-step="1">+1</button>
+          <button class="quick-btn" type="button" data-step="6">+6</button>
+          <button class="quick-btn" type="button" data-step="12">+12</button>
+          <button class="quick-btn" type="button" data-step="24">+24</button>
         </div>
-        <details>
-          <summary class="btn-soft btn-sm" style="list-style:none;">···</summary>
-          <div class="row" style="gap:6px;margin-top:6px;">
-            <button class="btn-soft btn-sm" id="markZeroActiveBtn" type="button">0</button>
-            <button class="btn-soft btn-sm" id="adjustTotalBtn" type="button">Ajustar</button>
-          </div>
-        </details>
+        <div class="row" style="gap:6px;">
+          <button class="btn-soft btn-sm" id="quickSignBtn" type="button">Modo: +</button>
+          <details>
+            <summary class="btn-soft btn-sm" style="list-style:none;">···</summary>
+            <div class="row" style="gap:6px;margin-top:6px;">
+              <button class="btn-soft btn-sm" id="markZeroActiveBtn" type="button">0</button>
+              <button class="btn-soft btn-sm" id="adjustTotalBtn" type="button">Ajustar</button>
+            </div>
+          </details>
+        </div>
       </div>
       <div class="history-list ellipsis" id="activeHistory"></div>
     </section>
@@ -449,7 +461,7 @@
       </div>
     </section>
 
-    <!-- 2. Buscar / entrada manual -->
+    <!-- 2. Buscar -->
     <section class="view" id="view-search">
       <div class="card">
         <div class="row">
@@ -520,9 +532,12 @@
       <div class="card">
         <strong style="display:block;margin-bottom:6px;">Opciones avanzadas</strong>
         <div class="item-meta" style="margin-bottom:10px;">
-          Descarga respaldo CSV y exige escribir <code>REINICIAR</code> antes de borrar totales.
+          Descarga respaldo CSV antes de limpiar. Usa <strong>Reiniciar conteo</strong> para conservar catálogo o <strong>Borrar todo</strong> para empezar de cero.
         </div>
-        <button class="btn-red" id="resetBtn" type="button">Reiniciar conteo</button>
+        <div class="action-grid">
+          <button class="btn-soft" id="resetBtn" type="button">Reiniciar conteo</button>
+          <button class="btn-red" id="wipeAllBtn" type="button">Borrar todo (cero)</button>
+        </div>
       </div>
     </section>
   </main>
@@ -568,12 +583,23 @@
 
   <div class="modal-backdrop" id="catalogModal">
     <div class="modal">
-      <h3 style="margin:0 0 8px;">Cargar o reemplazar catálogo (CSV)</h3>
-      <div class="item-meta" style="margin-bottom:10px;">
-        Formato: <code>barcode,sku,name,packaging,supplier,brand</code>. Si ya contaste un código, conserva su total.
+      <h3 style="margin:0 0 8px;">Cargar catálogo (CSV)</h3>
+      <div class="row" style="margin-bottom:10px;">
+        <label class="btn btn-soft btn-sm">
+          Subir archivo .csv
+          <input id="csvFileInput" type="file" accept=".csv,text/csv" style="display:none;" />
+        </label>
+        <button class="btn-soft btn-sm" id="downloadTemplateBtn" type="button">Descargar plantilla</button>
       </div>
-      <textarea id="catalogText" placeholder="763615013116,19108,BAG TALL KITCHEN -1311,Caja x 12,Distribuidora Central,Kitchen"></textarea>
-      <div class="row" style="margin-top:10px;justify-content:flex-end;">
+      <div class="item-meta" style="margin-bottom:8px;">
+        Columnas: <code>barcode,sku,name,packaging,supplier,brand</code>
+      </div>
+      <textarea id="catalogText" placeholder="barcode,sku,name,packaging,supplier,brand&#10;7501055300015,30101,VINO TINTO RESERVA 750ML,Caja x 6,Bodega del Sur,Reserva"></textarea>
+      <label class="checkbox-line">
+        <input id="replaceCatalogCheckbox" type="checkbox" checked />
+        Reemplazar catálogo actual desde cero (si se desmarca, fusiona y conserva totales)
+      </label>
+      <div class="row" style="margin-top:12px;justify-content:flex-end;">
         <button class="btn-soft" id="closeCatBtn" type="button">Cancelar</button>
         <button class="btn-brand" id="saveCatBtn" type="button">Guardar catálogo</button>
       </div>
@@ -581,19 +607,21 @@
   </div>
 
   <script>
-    const STORAGE_KEY = "conteo_app_v12_ciruela";
+    const STORAGE_KEY = "conteo_app_v13_ciruela";
     const BACKUP_KEY = "conteo_backup_v1";
     const PAGE_SIZE = 40;
-    const DEFAULT_ITEMS = [
-      { barcode: "763615013116", sku: "19108", name: "BAG TALL KITCHEN -1311", packaging: "Caja x 12", supplier: "Distribuidora Central", brand: "Kitchen", total: 0, reviewedZero: false, entries: [] },
-      { barcode: "763615013123", sku: "22757", name: "BAG TALL KITCHEN -1312", packaging: "Caja x 24", supplier: "Distribuidora Central", brand: "Kitchen", total: 0, reviewedZero: false, entries: [] },
-      { barcode: "763615013147", sku: "19383", name: "BAG TALL KITCHEN -1314", packaging: "Bulto x 6", supplier: "Proveedor B", brand: "Kitchen", total: 0, reviewedZero: false, entries: [] }
-    ];
+    const TEMPLATE_CSV = [
+      "barcode,sku,name,packaging,supplier,brand",
+      "7501055300015,30101,VINO TINTO RESERVA 750ML,Caja x 6,Bodega del Sur,Reserva",
+      "7501055300022,30102,VINO BLANCO SECO 750ML,Caja x 12,Bodega del Sur,Reserva",
+      "763615013116,19108,BAG TALL KITCHEN -1311,Caja x 12,Distribuidora Central,Kitchen"
+    ].join("\n");
 
     let state = loadState();
     let activeTab = "home";
     let pendingFilter = "pending";
     let pendingLimit = PAGE_SIZE;
+    let quickSign = 1;
 
     let scanning = false;
     let nativeDetector = null;
@@ -637,7 +665,7 @@
           }
         }
       } catch (_) {}
-      return { items: DEFAULT_ITEMS, selectedCode: null, lastCode: null, supplier: "__ALL__" };
+      return { items: [], selectedCode: null, lastCode: null, supplier: "__ALL__" };
     }
 
     function saveState() {
@@ -718,15 +746,17 @@
       item.entries.push({ qty, at: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) });
       state.lastCode = item.barcode;
       saveState();
-      setStatus(`Sumado +${qty} a ${item.name}. Nuevo acumulado: ${item.total}.`);
+      const signTxt = qty >= 0 ? `+${qty}` : `${qty}`;
+      setStatus(`Aplicado ${signTxt} a ${item.name}. Nuevo acumulado: ${item.total}.`);
     }
 
-    function commitAdd() {
+    function commitDelta(sign) {
       const item = getSelectedItem();
       if (!item) return;
-      const qty = parseFloat(document.getElementById("qtyInput").value);
-      if (isNaN(qty)) { setStatus("Escribe una cantidad válida para sumar."); return; }
-      applyQty(item, qty);
+      const raw = parseFloat(document.getElementById("qtyInput").value);
+      if (isNaN(raw) || raw === 0) { setStatus("Escribe una cantidad distinta de 0."); return; }
+      const delta = raw < 0 ? raw : (sign < 0 ? -Math.abs(raw) : Math.abs(raw));
+      applyQty(item, delta);
       document.getElementById("qtyInput").value = "";
       document.getElementById("codeInput").value = "";
       document.getElementById("codeInput").focus();
@@ -738,7 +768,7 @@
       const codeEl = document.getElementById("codeInput");
       if (item && qtyEl && qtyEl.value.trim() !== "") {
         const qty = parseFloat(qtyEl.value);
-        if (!isNaN(qty)) applyQty(item, qty);
+        if (!isNaN(qty) && qty !== 0) applyQty(item, qty < 0 ? qty : qty * quickSign);
       }
       if (item) state.lastCode = item.barcode;
       state.selectedCode = null;
@@ -760,8 +790,9 @@
     }
 
     function startNewSessionWithConfirm() {
+      if (!state.items.length) { setStatus("Catálogo vacío. Carga un CSV para empezar."); return; }
       const hasData = state.items.some(i => i.total !== 0 || i.reviewedZero);
-      if (!confirm("¿Iniciar una nueva sesión? Se guardará un respaldo CSV y local antes de poner los totales en 0 (el catálogo se conserva).")) return;
+      if (!confirm("¿Iniciar una nueva sesión? Se guardará respaldo CSV antes de poner los totales en 0 (el catálogo se conserva).")) return;
       try { localStorage.setItem(BACKUP_KEY, JSON.stringify({ savedAt: new Date().toISOString(), state })); } catch (_) {}
       if (hasData) buildCSV(state.items, "conteo_respaldo");
       state.items.forEach(i => { i.total = 0; i.reviewedZero = false; i.entries = []; });
@@ -933,17 +964,41 @@
       setStatus("Foto cargada, pero no se detectó el código.");
     }
 
+    function downloadTextFile(content, filename, mime) {
+      const blob = new Blob([content], { type: mime });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = filename;
+      a.click();
+    }
+
     function buildCSV(items, prefix) {
       const rows = ["barcode,sku,name,packaging,supplier,brand,status,total"];
       for (const i of items) {
         const status = i.total !== 0 ? "counted" : (i.reviewedZero ? "zero_reviewed" : "pending");
         rows.push(`="${i.barcode}",${i.sku || ""},"${String(i.name).replace(/"/g, '""')}","${String(i.packaging || "").replace(/"/g, '""')}","${i.supplier || ""}","${i.brand || ""}",${status},${i.total}`);
       }
-      const blob = new Blob(["\uFEFF" + rows.join("\n")], { type: "text/csv;charset=utf-8;" });
-      const a = document.createElement("a");
-      a.href = URL.createObjectURL(blob);
-      a.download = `${prefix}_${new Date().toISOString().slice(0, 10)}.csv`;
-      a.click();
+      downloadTextFile("\uFEFF" + rows.join("\n"), `${prefix}_${new Date().toISOString().slice(0, 10)}.csv`, "text/csv;charset=utf-8;");
+    }
+
+    function parseCSVLine(line) {
+      const out = [];
+      let cur = "";
+      let inQuotes = false;
+      for (let i = 0; i < line.length; i++) {
+        const ch = line[i];
+        if (ch === '"') {
+          if (inQuotes && line[i + 1] === '"') { cur += '"'; i++; }
+          else inQuotes = !inQuotes;
+        } else if ((ch === "," || ch === ";" || ch === "\t") && !inQuotes) {
+          out.push(cur.trim());
+          cur = "";
+        } else {
+          cur += ch;
+        }
+      }
+      out.push(cur.trim());
+      return out.map(s => s.replace(/^="|"$/g, "").replace(/^"|"$/g, "").trim());
     }
 
     function render() {
@@ -985,8 +1040,8 @@
         document.getElementById("activeTotal").textContent = item.total;
         const entries = item.entries || [];
         document.getElementById("activeHistory").textContent = entries.length
-          ? "Últimos: " + entries.slice(-3).map(e => `+${e.qty} (${e.at})`).join(" · ")
-          : "Sin sumas aún.";
+          ? "Últimos: " + entries.slice(-3).map(e => `${e.qty >= 0 ? "+" : ""}${e.qty} (${e.at})`).join(" · ")
+          : "Sin movimientos aún.";
       } else {
         card.style.display = "none";
       }
@@ -1021,7 +1076,7 @@
             </div>
           </div>
         `;
-      }).join("") : `<div class="item-meta" style="padding:10px 0;">No hay productos con ese filtro.</div>`;
+      }).join("") : `<div class="item-meta" style="padding:10px 0;">${state.items.length ? "No hay productos con ese filtro." : "Catálogo vacío. Toca Cargar CSV en Inicio o Más."}</div>`;
 
       const moreBtn = document.getElementById("loadMorePendingBtn");
       moreBtn.style.display = filteredPending.length > pendingLimit ? "inline-flex" : "none";
@@ -1032,100 +1087,4 @@
     document.getElementById("supplierSelect").addEventListener("change", e => { state.supplier = e.target.value; pendingLimit = PAGE_SIZE; saveState(); });
     document.getElementById("homeScanBtn").addEventListener("click", openScanSheet);
     document.getElementById("resumeLastBtn").addEventListener("click", resumeLastWithConfirm);
-    document.getElementById("newSessionHomeBtn").addEventListener("click", startNewSessionWithConfirm);
-    document.getElementById("newSessionMoreBtn").addEventListener("click", startNewSessionWithConfirm);
-    document.getElementById("camBtn").addEventListener("click", openScanSheet);
-    document.getElementById("cancelScanBtn").addEventListener("click", closeScanSheet);
-    document.getElementById("snapBtn").addEventListener("click", captureFrameNow);
-    document.getElementById("photoFile").addEventListener("change", scanPhotoFile);
-    document.getElementById("searchBtn").addEventListener("click", () => selectCode(document.getElementById("codeInput").value, "Seleccionado"));
-    document.getElementById("addBtn").addEventListener("click", commitAdd);
-    document.getElementById("saveActiveBtn").addEventListener("click", saveAndCloseSelection);
-    document.getElementById("adjustTotalBtn").addEventListener("click", setExactTotalWithConfirm);
-    document.getElementById("markZeroActiveBtn").addEventListener("click", () => {
-      const item = getSelectedItem();
-      if (item) markZeroByBarcode(item.barcode);
-    });
-    document.querySelectorAll(".quick-btn").forEach(btn => {
-      btn.addEventListener("click", () => {
-        const item = getSelectedItem();
-        if (item) applyQty(item, Number(btn.dataset.add));
-      });
-    });
-
-    document.getElementById("pendingSearch").addEventListener("input", () => { pendingLimit = PAGE_SIZE; render(); });
-    document.querySelectorAll(".chip").forEach(ch => {
-      ch.addEventListener("click", () => {
-        pendingFilter = ch.dataset.filter;
-        pendingLimit = PAGE_SIZE;
-        document.querySelectorAll(".chip").forEach(x => x.classList.toggle("active", x === ch));
-        render();
-      });
-    });
-    document.getElementById("loadMorePendingBtn").addEventListener("click", () => { pendingLimit += PAGE_SIZE; render(); });
-    document.getElementById("batchZeroBtn").addEventListener("click", markFilteredZeroBatch);
-
-    const openCat = () => { document.getElementById("catalogModal").style.display = "flex"; };
-    document.getElementById("openCatBtnHome").addEventListener("click", openCat);
-    document.getElementById("openCatBtnMore").addEventListener("click", openCat);
-    document.getElementById("closeCatBtn").addEventListener("click", () => { document.getElementById("catalogModal").style.display = "none"; });
-    document.getElementById("saveCatBtn").addEventListener("click", () => {
-      const lines = document.getElementById("catalogText").value.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
-      if (!lines.length) return;
-      const mapPrev = new Map(state.items.map(i => [normalizeCode(i.barcode), i]));
-      const next = [];
-      for (const line of lines) {
-        const parts = line.split(/[,;\t]/).map(s => s.replace(/^"|"$/g, "").trim());
-        const barcode = normalizeCode(parts[0] || "");
-        if (!barcode || barcode.toLowerCase() === "barcode") continue;
-        const prev = mapPrev.get(barcode);
-        next.push({
-          barcode,
-          sku: parts[1] || (prev ? prev.sku : ""),
-          name: parts[2] || (prev ? prev.name : "Producto " + barcode),
-          packaging: parts[3] || (prev ? prev.packaging : ""),
-          supplier: parts[4] || (prev ? prev.supplier : "Sin proveedor"),
-          brand: parts[5] || (prev ? prev.brand : ""),
-          total: prev ? prev.total : 0,
-          reviewedZero: prev ? Boolean(prev.reviewedZero) : false,
-          entries: prev ? (prev.entries || []) : []
-        });
-      }
-      for (const prev of state.items) {
-        if ((prev.total !== 0 || prev.reviewedZero) && !next.some(n => normalizeCode(n.barcode) === normalizeCode(prev.barcode))) {
-          next.unshift(prev);
-        }
-      }
-      state.items = next;
-      saveState();
-      document.getElementById("catalogModal").style.display = "none";
-      setStatus("Catálogo actualizado: " + next.length + " productos.");
-    });
-
-    document.getElementById("exportBtn").addEventListener("click", () => buildCSV(getScopedItems(), "conteo_proveedor"));
-    document.getElementById("exportAllBtn").addEventListener("click", () => buildCSV(state.items, "conteo_completo"));
-
-    document.getElementById("resetBtn").addEventListener("click", () => {
-      const hasData = state.items.some(i => i.total !== 0 || i.reviewedZero);
-      if (!hasData) { setStatus("No hay conteos para reiniciar."); return; }
-      if (!confirm("Se guardará respaldo local y CSV antes de reiniciar. ¿Continuar?")) return;
-      try { localStorage.setItem(BACKUP_KEY, JSON.stringify({ savedAt: new Date().toISOString(), state })); } catch (_) {}
-      buildCSV(state.items, "conteo_respaldo");
-      const typed = prompt("Escribe REINICIAR en mayúsculas para borrar totales (se mantiene el catálogo):");
-      if (typed !== "REINICIAR") { setStatus("Reinicio cancelado."); return; }
-      state.items.forEach(i => { i.total = 0; i.reviewedZero = false; i.entries = []; });
-      state.selectedCode = null;
-      state.lastCode = null;
-      saveState();
-      setStatus("Conteo reiniciado a 0.");
-    });
-
-    document.getElementById("codeInput").addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); selectCode(e.target.value, "Seleccionado"); } });
-    document.getElementById("qtyInput").addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); commitAdd(); } });
-
-    render();
-    const urlCode = new URLSearchParams(window.location.search).get("code");
-    if (urlCode) { switchTab("search"); selectCode(urlCode, "Desde URL"); }
-  </script>
-</body>
-</html>
+    document.get
