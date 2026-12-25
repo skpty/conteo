@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="es">
 <head>
@@ -9,7 +8,7 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
   <meta name="theme-color" content="#4a154b" />
   <title>Conteo</title>
-  <script src="https://unpkg.com/@zxing/library@0.21.3/umd/index.min.js"></script>
+  <script src="https://unpkg.com/@zxing/library@0.21.3/umd/index.min.js" defer></script>
   <style>
     :root {
       --bg: #f9f7fa;
@@ -38,313 +37,103 @@
       font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, sans-serif;
       overscroll-behavior-y: none;
     }
-
     .topbar {
-      position: sticky;
-      top: 0;
-      z-index: 30;
+      position: sticky; top: 0; z-index: 30;
       padding: calc(10px + var(--safe-top)) 14px 12px;
-      background: var(--brand);
-      color: #ffffff;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px;
+      background: var(--brand); color: #ffffff;
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
       box-shadow: 0 2px 10px rgba(74, 21, 75, 0.16);
     }
-    .topbar-title { font-size: 18px; font-weight: 800; margin: 0; letter-spacing: -0.01em; }
+    .topbar-title { font-size: 18px; font-weight: 800; margin: 0; }
     .topbar-sub { font-size: 12px; color: rgba(255, 255, 255, 0.85); }
     .kpi-pill {
-      background: #ffffff;
-      color: var(--brand);
-      font-size: 12px;
-      font-weight: 800;
-      padding: 6px 11px;
-      border-radius: 999px;
-      white-space: nowrap;
-      font-variant-numeric: tabular-nums;
+      background: #ffffff; color: var(--brand); font-size: 12px; font-weight: 800;
+      padding: 6px 11px; border-radius: 999px; white-space: nowrap; font-variant-numeric: tabular-nums;
     }
-
     .wrap {
-      max-width: 780px;
-      margin: 0 auto;
+      max-width: 780px; margin: 0 auto;
       padding: 12px 14px calc(92px + var(--safe-bottom));
-      display: flex;
-      flex-direction: column;
-      gap: 11px;
+      display: flex; flex-direction: column; gap: 11px;
     }
     .view { display: none; flex-direction: column; gap: 11px; }
     .view.active { display: flex; }
-
     .card {
-      background: var(--card);
-      border: 1px solid var(--border);
-      border-radius: 18px;
-      padding: 14px;
-      box-shadow: 0 2px 8px rgba(25, 19, 28, 0.04);
+      background: var(--card); border: 1px solid var(--border); border-radius: 18px;
+      padding: 14px; box-shadow: 0 2px 8px rgba(25, 19, 28, 0.04);
     }
-    .active-card {
-      border: 1.5px solid var(--brand-2);
-      background: #ffffff;
-      display: none;
-      padding: 12px 14px;
-    }
+    .active-card { border: 1.5px solid var(--brand-2); background: #ffffff; display: none; padding: 12px 14px; }
     .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
     input, select, textarea {
-      width: 100%;
-      padding: 11px 13px;
-      border-radius: 13px;
-      border: 1px solid var(--border);
-      background: var(--surface);
-      color: var(--text);
-      font-size: 16px;
-      outline: none;
+      width: 100%; padding: 11px 13px; border-radius: 13px; border: 1px solid var(--border);
+      background: var(--surface); color: var(--text); font-size: 16px; outline: none;
     }
     .row > input, .row > select { flex: 1; width: auto; min-width: 120px; }
-    input:focus, select:focus, textarea:focus { border-color: var(--brand-2); background: #ffffff; }
-
     .qty-box { display: flex; gap: 6px; align-items: stretch; margin-bottom: 6px; }
     .qty-box input { font-size: 17px; font-weight: 800; padding: 10px 12px; background: #ffffff; min-width: 0; flex: 1; }
-
     button, label.btn {
-      padding: 11px 13px;
-      border-radius: 13px;
-      border: 0;
-      font-size: 14px;
-      font-weight: 700;
-      cursor: pointer;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      gap: 6px;
-      transition: transform 0.08s ease;
+      padding: 11px 13px; border-radius: 13px; border: 0; font-size: 14px; font-weight: 700;
+      cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 6px;
     }
-    button:active, label.btn:active { transform: scale(0.98); }
     .btn-brand { background: var(--brand); color: #ffffff; }
     .btn-soft { background: var(--surface); color: var(--text); border: 1px solid var(--border); }
     .btn-mint { background: var(--brand-soft); color: var(--brand); }
     .btn-red { background: var(--danger); color: #ffffff; }
     .btn-sm { padding: 7px 10px; font-size: 12px; border-radius: 10px; }
-
-    .home-actions {
-      display: grid;
-      grid-template-columns: 74px 1fr 1fr;
-      gap: 8px;
-      margin-top: 8px;
-    }
-    .scan-icon-btn {
-      height: 66px;
-      padding: 0;
-      border-radius: 15px;
-      background: var(--brand);
-      color: #ffffff;
-    }
+    .home-actions { display: grid; grid-template-columns: 74px 1fr 1fr; gap: 8px; margin-top: 8px; }
+    .scan-icon-btn { height: 66px; padding: 0; border-radius: 15px; background: var(--brand); color: #ffffff; }
     .session-btn {
-      height: 66px;
-      flex-direction: column;
-      gap: 4px;
-      padding: 8px 10px;
-      border-radius: 15px;
-      background: var(--surface);
-      color: var(--text);
-      border: 1px solid var(--border);
-      font-size: 13px;
-      line-height: 1.15;
+      height: 66px; flex-direction: column; gap: 4px; padding: 8px 10px; border-radius: 15px;
+      background: var(--surface); color: var(--text); border: 1px solid var(--border); font-size: 13px; line-height: 1.15;
     }
-
     .action-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 8px; }
     .status {
-      margin-top: 10px;
-      padding: 9px 12px;
-      border-radius: 12px;
-      background: var(--surface);
-      border: 1px solid var(--border);
-      font-size: 12px;
-      color: var(--muted);
-      word-break: break-word;
-      display: flex;
-      align-items: center;
-      gap: 8px;
+      margin-top: 10px; padding: 9px 12px; border-radius: 12px; background: var(--surface);
+      border: 1px solid var(--border); font-size: 12px; color: var(--muted); display: flex; align-items: center; gap: 8px;
     }
-    .status-dot {
-      width: 8px;
-      height: 8px;
-      border-radius: 999px;
-      background: var(--brand-2);
-      flex-shrink: 0;
-    }
-
-    .badge {
-      display: inline-block;
-      padding: 3px 8px;
-      border-radius: 999px;
-      background: var(--brand-soft);
-      color: var(--brand);
-      font-size: 11px;
-      font-weight: 800;
-      white-space: nowrap;
-    }
-    .pkg-badge {
-      display: inline-block;
-      padding: 3px 8px;
-      border-radius: 999px;
-      background: var(--pkg-soft);
-      color: var(--pkg-text);
-      font-size: 11px;
-      font-weight: 800;
-      white-space: nowrap;
-      flex-shrink: 0;
-    }
+    .status-dot { width: 8px; height: 8px; border-radius: 999px; background: var(--brand-2); flex-shrink: 0; }
+    .badge { display: inline-block; padding: 3px 8px; border-radius: 999px; background: var(--brand-soft); color: var(--brand); font-size: 11px; font-weight: 800; }
+    .pkg-badge { display: inline-block; padding: 3px 8px; border-radius: 999px; background: var(--pkg-soft); color: var(--pkg-text); font-size: 11px; font-weight: 800; }
     .item-title { font-size: 17px; font-weight: 800; line-height: 1.2; margin: 2px 0; }
     .item-meta { color: var(--muted); font-size: 12px; }
     .ellipsis { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-
     .big-total {
-      margin: 6px 0 8px;
-      padding: 9px 12px;
-      border-radius: 13px;
-      background: var(--surface);
-      border: 1px solid var(--border);
-      display: flex;
-      justify-content: space-between;
-      align-items: baseline;
-      gap: 10px;
+      margin: 6px 0 8px; padding: 9px 12px; border-radius: 13px; background: var(--surface);
+      border: 1px solid var(--border); display: flex; justify-content: space-between; align-items: baseline;
     }
-    .big-total span:first-child { color: var(--muted); font-size: 12px; font-weight: 700; }
     .big-total strong { color: var(--brand); font-size: 30px; line-height: 1; font-variant-numeric: tabular-nums; }
-
-    .quick-row { display: flex; gap: 5px; flex-wrap: nowrap; }
-    .quick-btn {
-      padding: 7px 9px;
-      font-size: 12px;
-      border-radius: 10px;
-      background: var(--surface);
-      color: var(--text);
-      border: 1px solid var(--border);
-    }
-    .quick-btn.minus-mode {
-      background: var(--warn-soft);
-      color: var(--warn);
-      border-color: #fcd34d;
-    }
-    .history-list { font-size: 11px; color: var(--muted); margin-top: 6px; }
-
+    .quick-row { display: flex; gap: 5px; }
+    .quick-btn { padding: 7px 9px; font-size: 12px; border-radius: 10px; background: var(--surface); color: var(--text); border: 1px solid var(--border); }
+    .quick-btn.minus-mode { background: var(--warn-soft); color: var(--warn); border-color: #fcd34d; }
     .summary-strip { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 10px; }
-    .stat-box {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: 13px;
-      padding: 10px;
-    }
+    .stat-box { background: var(--surface); border: 1px solid var(--border); border-radius: 13px; padding: 10px; }
     .stat-box .lbl { font-size: 11px; color: var(--muted); }
     .stat-box .val { font-size: 20px; font-weight: 800; margin-top: 2px; font-variant-numeric: tabular-nums; }
-    .progress-track {
-      height: 8px;
-      border-radius: 999px;
-      background: var(--surface);
-      border: 1px solid var(--border);
-      overflow: hidden;
-      margin: 8px 0 4px;
-    }
+    .progress-track { height: 8px; border-radius: 999px; background: var(--surface); border: 1px solid var(--border); overflow: hidden; margin: 8px 0 4px; }
     .progress-fill { height: 100%; background: var(--brand-2); width: 0%; transition: width 0.25s ease; }
-
     .chip-row { display: flex; gap: 6px; flex-wrap: wrap; margin: 10px 0; }
-    .chip {
-      padding: 6px 11px;
-      border-radius: 999px;
-      font-size: 12px;
-      font-weight: 700;
-      background: var(--surface);
-      color: var(--muted);
-      border: 1px solid var(--border);
-    }
+    .chip { padding: 6px 11px; border-radius: 999px; font-size: 12px; font-weight: 700; background: var(--surface); color: var(--muted); border: 1px solid var(--border); }
     .chip.active { background: var(--brand-soft); color: var(--brand); border-color: #d8b4e2; }
-
-    .list-row {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 10px;
-      padding: 10px 0;
-      border-bottom: 1px solid var(--border);
-    }
+    .list-row { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 10px 0; border-bottom: 1px solid var(--border); }
     .list-main { flex: 1; min-width: 0; cursor: pointer; }
     .pill-num { font-weight: 800; color: var(--brand); font-size: 16px; font-variant-numeric: tabular-nums; }
-    .pill-zero {
-      font-weight: 700;
-      color: var(--warn);
-      background: var(--warn-soft);
-      font-size: 11px;
-      padding: 3px 7px;
-      border-radius: 999px;
-      white-space: nowrap;
-    }
-    #photoPreview { max-width: 100%; max-height: 210px; border-radius: 13px; margin-top: 10px; display: none; }
-
+    .pill-zero { font-weight: 700; color: var(--warn); background: var(--warn-soft); font-size: 11px; padding: 3px 7px; border-radius: 999px; }
     .bottom-nav {
-      position: fixed;
-      left: 0; right: 0; bottom: 0;
-      z-index: 40;
+      position: fixed; left: 0; right: 0; bottom: 0; z-index: 40;
       padding: 6px 8px calc(8px + var(--safe-bottom));
-      background: rgba(255, 255, 255, 0.96);
-      backdrop-filter: blur(14px);
-      -webkit-backdrop-filter: blur(14px);
-      border-top: 1px solid var(--border);
-      display: grid;
-      grid-template-columns: repeat(5, 1fr);
-      gap: 4px;
+      background: rgba(255, 255, 255, 0.96); border-top: 1px solid var(--border);
+      display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px;
     }
-    .nav-btn {
-      background: transparent;
-      color: var(--muted);
-      padding: 6px 4px;
-      border-radius: 12px;
-      font-size: 11px;
-      font-weight: 700;
-      flex-direction: column;
-      gap: 2px;
-    }
-    .nav-btn svg { width: 18px; height: 18px; }
+    .nav-btn { background: transparent; color: var(--muted); padding: 6px 4px; border-radius: 12px; font-size: 11px; font-weight: 700; flex-direction: column; gap: 2px; }
     .nav-btn.active { background: var(--brand-soft); color: var(--brand); }
-
-    .sheet-backdrop {
-      position: fixed; inset: 0;
-      background: rgba(25, 19, 28, 0.68);
-      backdrop-filter: blur(5px);
-      display: none; align-items: flex-end; justify-content: center;
-      padding: 10px 10px calc(10px + var(--safe-bottom));
-      z-index: 60;
+    .sheet-backdrop, .modal-backdrop {
+      position: fixed; inset: 0; background: rgba(25, 19, 28, 0.65);
+      display: none; align-items: center; justify-content: center; padding: 16px; z-index: 60;
     }
-    .sheet {
-      width: 100%; max-width: 560px;
-      background: #ffffff; color: var(--text);
-      border-radius: 24px; padding: 10px 16px 16px;
-    }
-    .handle { width: 44px; height: 5px; border-radius: 999px; background: #d6cddb; margin: 0 auto 10px; }
-    .viewfinder {
-      position: relative; border-radius: 16px; overflow: hidden;
-      background: #19131c; aspect-ratio: 4 / 3;
-    }
-    .viewfinder video { width: 100%; height: 100%; object-fit: cover; display: block; }
-    .roi-box {
-      position: absolute; left: 9%; right: 9%; top: 25%; bottom: 25%;
-      border: 3px solid #ffffff; border-radius: 14px;
-      box-shadow: 0 0 0 999px rgba(25, 19, 28, 0.36); pointer-events: none;
-    }
-    .sheet-actions { display: flex; gap: 8px; margin-top: 12px; }
-    .btn-cancel { flex: 1; background: var(--surface); color: var(--text); padding: 13px; border-radius: 14px; font-size: 15px; font-weight: 800; }
-    .btn-snap-sheet { background: var(--brand); color: #ffffff; padding: 13px 18px; border-radius: 14px; font-size: 15px; font-weight: 800; }
-
-    .modal-backdrop {
-      position: fixed; inset: 0; background: rgba(25, 19, 28, 0.62);
-      display: none; align-items: center; justify-content: center; padding: 16px; z-index: 50;
-    }
-    .modal {
-      width: 100%; max-width: 580px; background: var(--card); border: 1px solid var(--border);
-      border-radius: 20px; padding: 16px; max-height: 90vh; overflow-y: auto;
-    }
+    .sheet, .modal { width: 100%; max-width: 580px; background: #ffffff; border-radius: 20px; padding: 16px; max-height: 90vh; overflow-y: auto; }
+    .viewfinder { position: relative; border-radius: 16px; overflow: hidden; background: #19131c; aspect-ratio: 4 / 3; }
+    .viewfinder video { width: 100%; height: 100%; object-fit: cover; }
     textarea { min-height: 150px; font-size: 13px; font-family: monospace; }
-    .checkbox-line { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--text); margin: 10px 0 4px; }
+    .checkbox-line { display: flex; align-items: center; gap: 8px; font-size: 13px; margin: 10px 0 4px; }
     .checkbox-line input { width: auto; }
   </style>
 </head>
@@ -358,7 +147,6 @@
   </header>
 
   <main class="wrap">
-    <!-- Tarjeta activa compacta -->
     <section class="card active-card" id="activeCard">
       <div class="row" style="justify-content:space-between;margin-bottom:3px;">
         <span class="badge">ACTIVO</span>
@@ -369,18 +157,12 @@
         <span class="pkg-badge" id="activePkg">Empaque: -</span>
         <span class="item-meta ellipsis" id="activeMeta">-</span>
       </div>
-
-      <div class="big-total">
-        <span>Ya contado</span>
-        <strong id="activeTotal">0</strong>
-      </div>
-
+      <div class="big-total"><span>Ya contado</span><strong id="activeTotal">0</strong></div>
       <div class="qty-box">
         <input id="qtyInput" type="number" step="any" inputmode="decimal" placeholder="cantidad (ej. 5 o -2)" />
         <button class="btn-brand" id="addBtn" type="button">Sumar</button>
         <button class="btn-soft" id="subBtn" type="button">Restar</button>
       </div>
-
       <div class="row" style="justify-content:space-between;gap:6px;">
         <div class="quick-row" id="quickRow">
           <button class="quick-btn" type="button" data-step="1">+1</button>
@@ -390,19 +172,13 @@
         </div>
         <div class="row" style="gap:6px;">
           <button class="btn-soft btn-sm" id="quickSignBtn" type="button">Modo: +</button>
-          <details>
-            <summary class="btn-soft btn-sm" style="list-style:none;">···</summary>
-            <div class="row" style="gap:6px;margin-top:6px;">
-              <button class="btn-soft btn-sm" id="markZeroActiveBtn" type="button">0</button>
-              <button class="btn-soft btn-sm" id="adjustTotalBtn" type="button">Ajustar</button>
-            </div>
-          </details>
+          <button class="btn-soft btn-sm" id="markZeroActiveBtn" type="button">0</button>
+          <button class="btn-soft btn-sm" id="adjustTotalBtn" type="button">Ajustar</button>
         </div>
       </div>
-      <div class="history-list ellipsis" id="activeHistory"></div>
+      <div class="item-meta ellipsis" id="activeHistory" style="margin-top:6px;"></div>
     </section>
 
-    <!-- 1. Inicio -->
     <section class="view active" id="view-home">
       <div class="card">
         <div class="row" style="justify-content:space-between;margin-bottom:8px;">
@@ -410,7 +186,6 @@
           <button class="btn-mint btn-sm" id="openCatBtnHome" type="button">Cargar CSV</button>
         </div>
         <select id="supplierSelect"></select>
-
         <div style="margin-top:12px;">
           <div class="row" style="justify-content:space-between;">
             <strong id="coverageTitle">0 de 0 referencias revisadas</strong>
@@ -418,23 +193,12 @@
           </div>
           <div class="progress-track"><div class="progress-fill" id="coverageBar"></div></div>
         </div>
-
         <div class="summary-strip">
-          <div class="stat-box">
-            <div class="lbl">Contados</div>
-            <div class="val" id="homeCounted" style="color:var(--brand);">0</div>
-          </div>
-          <div class="stat-box">
-            <div class="lbl">Pendientes</div>
-            <div class="val" id="homePending">0</div>
-          </div>
-          <div class="stat-box">
-            <div class="lbl">Sin stock (0)</div>
-            <div class="val" id="homeZero" style="color:var(--warn);">0</div>
-          </div>
+          <div class="stat-box"><div class="lbl">Contados</div><div class="val" id="homeCounted" style="color:var(--brand);">0</div></div>
+          <div class="stat-box"><div class="lbl">Pendientes</div><div class="val" id="homePending">0</div></div>
+          <div class="stat-box"><div class="lbl">Sin stock (0)</div><div class="val" id="homeZero" style="color:var(--warn);">0</div></div>
         </div>
       </div>
-
       <div class="card">
         <div class="row" style="justify-content:space-between;margin-bottom:6px;">
           <strong>Acciones rápidas</strong>
@@ -442,26 +206,19 @@
         </div>
         <div class="home-actions">
           <button class="scan-icon-btn" id="homeScanBtn" type="button" aria-label="Escanear código">
-            <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
               <path d="M4 7V5a1 1 0 0 1 1-1h2"/><path d="M17 4h2a1 1 0 0 1 1 1v2"/>
               <path d="M20 17v2a1 1 0 0 1-1 1h-2"/><path d="M7 20H5a1 1 0 0 1-1-1v-2"/>
               <path d="M7 8v8"/><path d="M10.5 8v8"/><path d="M14 8v8"/><path d="M17 8v8"/>
             </svg>
           </button>
-          <button class="session-btn" id="resumeLastBtn" type="button">
-            <span>→</span>
-            <span>Continuar último</span>
-          </button>
-          <button class="session-btn" id="newSessionHomeBtn" type="button">
-            <span>+</span>
-            <span>Nueva sesión</span>
-          </button>
+          <button class="session-btn" id="resumeLastBtn" type="button"><span>→</span><span>Continuar último</span></button>
+          <button class="session-btn" id="newSessionHomeBtn" type="button"><span>+</span><span>Nueva sesión</span></button>
         </div>
         <div id="statusBox" class="status"><span class="status-dot"></span><span id="statusText">Listo para contar.</span></div>
       </div>
     </section>
 
-    <!-- 2. Buscar -->
     <section class="view" id="view-search">
       <div class="card">
         <div class="row">
@@ -470,17 +227,12 @@
         </div>
         <div class="action-grid">
           <button class="btn-soft" id="camBtn" type="button">Abrir escáner</button>
-          <label class="btn btn-soft">
-            Foto etiqueta
-            <input id="photoFile" type="file" accept="image/*" capture="environment" style="display:none;" />
-          </label>
+          <label class="btn btn-soft">Foto etiqueta <input id="photoFile" type="file" accept="image/*" capture="environment" style="display:none;" /></label>
         </div>
         <canvas id="workCanvas" style="display:none;"></canvas>
-        <img id="photoPreview" alt="Etiqueta" />
       </div>
     </section>
 
-    <!-- 3. Contados -->
     <section class="view" id="view-counted">
       <div class="card">
         <div class="row" style="justify-content:space-between;margin-bottom:8px;">
@@ -491,7 +243,6 @@
       </div>
     </section>
 
-    <!-- 4. Pendientes -->
     <section class="view" id="view-pending">
       <div class="card">
         <div class="row" style="justify-content:space-between;margin-bottom:8px;">
@@ -512,7 +263,6 @@
       </div>
     </section>
 
-    <!-- 5. Más -->
     <section class="view" id="view-more">
       <div class="card">
         <strong style="display:block;margin-bottom:8px;">Catálogo y exportación</strong>
@@ -524,16 +274,9 @@
           <button class="btn-soft" id="exportAllBtn" type="button">Exportar todo CSV</button>
           <button class="btn-soft" id="newSessionMoreBtn" type="button">Nueva sesión</button>
         </div>
-        <div class="item-meta" style="margin-top:10px;">
-          Columnas: <code>barcode,sku,name,packaging,supplier,brand</code>. Conserva totales al recargar.
-        </div>
       </div>
-
       <div class="card">
         <strong style="display:block;margin-bottom:6px;">Opciones avanzadas</strong>
-        <div class="item-meta" style="margin-bottom:10px;">
-          Descarga respaldo CSV antes de limpiar. Usa <strong>Reiniciar conteo</strong> para conservar catálogo o <strong>Borrar todo</strong> para empezar de cero.
-        </div>
         <div class="action-grid">
           <button class="btn-soft" id="resetBtn" type="button">Reiniciar conteo</button>
           <button class="btn-red" id="wipeAllBtn" type="button">Borrar todo (cero)</button>
@@ -542,41 +285,21 @@
     </section>
   </main>
 
-  <nav class="bottom-nav" aria-label="Navegación principal">
-    <button class="nav-btn active" type="button" data-tab="home">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>
-      <span>Inicio</span>
-    </button>
-    <button class="nav-btn" type="button" data-tab="search">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.35-4.35"/></svg>
-      <span>Buscar</span>
-    </button>
-    <button class="nav-btn" type="button" data-tab="counted">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
-      <span>Contados</span>
-    </button>
-    <button class="nav-btn" type="button" data-tab="pending">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="6" y="4" width="12" height="16" rx="2"/><path d="M9 8h6M9 12h6M9 16h4"/></svg>
-      <span>Pendientes</span>
-    </button>
-    <button class="nav-btn" type="button" data-tab="more">
-      <svg viewBox="0 0 24 24" fill="currentColor"><circle cx="6" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="18" cy="12" r="2"/></svg>
-      <span>Más</span>
-    </button>
+  <nav class="bottom-nav">
+    <button class="nav-btn active" type="button" data-tab="home"><span>Inicio</span></button>
+    <button class="nav-btn" type="button" data-tab="search"><span>Buscar</span></button>
+    <button class="nav-btn" type="button" data-tab="counted"><span>Contados</span></button>
+    <button class="nav-btn" type="button" data-tab="pending"><span>Pendientes</span></button>
+    <button class="nav-btn" type="button" data-tab="more"><span>Más</span></button>
   </nav>
 
-  <div class="sheet-backdrop" id="scanSheet" role="dialog" aria-modal="true" aria-label="Escanear código">
+  <div class="sheet-backdrop" id="scanSheet">
     <div class="sheet">
-      <div class="handle"></div>
-      <h2 style="margin:0 0 4px;font-size:19px;">Escanear código</h2>
-      <p style="margin:0 0 10px;font-size:12px;color:var(--muted);">Acerca el celular al código — lee derecho o de lado.</p>
-      <div class="viewfinder">
-        <video id="videoEl" playsinline muted autoplay></video>
-        <div class="roi-box" aria-hidden="true"></div>
-      </div>
-      <div class="sheet-actions">
-        <button class="btn-snap-sheet" id="snapBtn" type="button">Capturar</button>
-        <button class="btn-cancel" id="cancelScanBtn" type="button">Cancelar</button>
+      <h2 style="margin:0 0 8px;font-size:18px;">Escanear código</h2>
+      <div class="viewfinder"><video id="videoEl" playsinline muted autoplay></video></div>
+      <div class="row" style="margin-top:10px;">
+        <button class="btn-brand" id="snapBtn" type="button" style="flex:1;">Capturar</button>
+        <button class="btn-soft" id="cancelScanBtn" type="button" style="flex:1;">Cancelar</button>
       </div>
     </div>
   </div>
@@ -585,19 +308,13 @@
     <div class="modal">
       <h3 style="margin:0 0 8px;">Cargar catálogo (CSV)</h3>
       <div class="row" style="margin-bottom:10px;">
-        <label class="btn btn-soft btn-sm">
-          Subir archivo .csv
-          <input id="csvFileInput" type="file" accept=".csv,text/csv" style="display:none;" />
-        </label>
+        <label class="btn btn-soft btn-sm">Subir archivo .csv <input id="csvFileInput" type="file" accept=".csv,text/csv" style="display:none;" /></label>
         <button class="btn-soft btn-sm" id="downloadTemplateBtn" type="button">Descargar plantilla</button>
       </div>
-      <div class="item-meta" style="margin-bottom:8px;">
-        Columnas: <code>barcode,sku,name,packaging,supplier,brand</code>
-      </div>
-      <textarea id="catalogText" placeholder="barcode,sku,name,packaging,supplier,brand&#10;7501055300015,30101,VINO TINTO RESERVA 750ML,Caja x 6,Bodega del Sur,Reserva"></textarea>
+      <textarea id="catalogText" placeholder="barcode,sku,name,packaging,supplier,brand"></textarea>
       <label class="checkbox-line">
         <input id="replaceCatalogCheckbox" type="checkbox" checked />
-        Reemplazar catálogo actual desde cero (si se desmarca, fusiona y conserva totales)
+        Reemplazar catálogo actual desde cero
       </label>
       <div class="row" style="margin-top:12px;justify-content:flex-end;">
         <button class="btn-soft" id="closeCatBtn" type="button">Cancelar</button>
@@ -607,484 +324,69 @@
   </div>
 
   <script>
-    const STORAGE_KEY = "conteo_app_v13_ciruela";
-    const BACKUP_KEY = "conteo_backup_v1";
-    const PAGE_SIZE = 40;
-    const TEMPLATE_CSV = [
-      "barcode,sku,name,packaging,supplier,brand",
-      "7501055300015,30101,VINO TINTO RESERVA 750ML,Caja x 6,Bodega del Sur,Reserva",
-      "7501055300022,30102,VINO BLANCO SECO 750ML,Caja x 12,Bodega del Sur,Reserva",
-      "763615013116,19108,BAG TALL KITCHEN -1311,Caja x 12,Distribuidora Central,Kitchen"
-    ].join("\n");
+    (function () {
+      const STORAGE_KEY = "conteo_app_v14_ciruela";
+      const PAGE_SIZE = 40;
+      const TEMPLATE_CSV = "barcode,sku,name,packaging,supplier,brand\n763615013116,19108,BAG TALL KITCHEN -1311,12/1's,Kingzak,NICOLE";
 
-    let state = loadState();
-    let activeTab = "home";
-    let pendingFilter = "pending";
-    let pendingLimit = PAGE_SIZE;
-    let quickSign = 1;
-
-    let scanning = false;
-    let nativeDetector = null;
-    let liveStream = null;
-    let pollTimer = null;
-
-    if ("BarcodeDetector" in window) {
-      try {
-        nativeDetector = new BarcodeDetector({
-          formats: ["ean_13", "ean_8", "upc_a", "upc_e", "code_128", "code_39", "itf", "qr_code"]
-        });
-      } catch (_) { nativeDetector = null; }
-    }
-
-    function buildZXingHints() {
-      const hints = new Map();
-      if (window.ZXing && window.ZXing.DecodeHintType && window.ZXing.BarcodeFormat) {
-        hints.set(window.ZXing.DecodeHintType.POSSIBLE_FORMATS, [
-          window.ZXing.BarcodeFormat.UPC_A, window.ZXing.BarcodeFormat.UPC_E,
-          window.ZXing.BarcodeFormat.EAN_13, window.ZXing.BarcodeFormat.EAN_8,
-          window.ZXing.BarcodeFormat.CODE_128, window.ZXing.BarcodeFormat.CODE_39,
-          window.ZXing.BarcodeFormat.ITF, window.ZXing.BarcodeFormat.QR_CODE
-        ]);
-        hints.set(window.ZXing.DecodeHintType.TRY_HARDER, true);
+      let memoryFallback = null;
+      function readStorage() {
+        try { return localStorage.getItem(STORAGE_KEY); } catch (_) { return memoryFallback; }
       }
-      return hints;
-    }
+      function writeStorage(val) {
+        memoryFallback = val;
+        try { localStorage.setItem(STORAGE_KEY, val); } catch (_) {}
+      }
 
-    function loadState() {
+      let state = { items: [], selectedCode: null, lastCode: null, supplier: "__ALL__" };
       try {
-        const raw = localStorage.getItem(STORAGE_KEY);
+        const raw = readStorage();
         if (raw) {
           const parsed = JSON.parse(raw);
-          if (parsed && Array.isArray(parsed.items)) {
-            return {
-              items: parsed.items,
-              selectedCode: parsed.selectedCode || null,
-              lastCode: parsed.lastCode || parsed.selectedCode || null,
-              supplier: parsed.supplier || "__ALL__"
-            };
-          }
+          if (parsed && Array.isArray(parsed.items)) state = Object.assign(state, parsed);
         }
       } catch (_) {}
-      return { items: [], selectedCode: null, lastCode: null, supplier: "__ALL__" };
-    }
 
-    function saveState() {
-      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (_) {}
-      render();
-    }
+      let activeTab = "home", pendingFilter = "pending", pendingLimit = PAGE_SIZE, quickSign = 1;
+      let liveStream = null, pollTimer = null, scanning = false;
 
-    function setStatus(msg) {
-      const el = document.getElementById("statusText");
-      if (el) el.textContent = msg;
-    }
+      const setStatus = (m) => { const el = document.getElementById("statusText"); if (el) el.textContent = m; };
+      const norm = (v) => String(v || "").trim().replace(/\s+/g, "");
+      const scoped = () => (!state.supplier || state.supplier === "__ALL__") ? state.items : state.items.filter(i => (i.supplier || "Sin proveedor") === state.supplier);
+      const selected = () => state.items.find(i => i.barcode === state.selectedCode) || null;
+      const save = () => { writeStorage(JSON.stringify(state)); render(); };
 
-    function normalizeCode(v) {
-      return String(v || "").trim().replace(/\s+/g, "");
-    }
-
-    function getScopedItems() {
-      if (!state.supplier || state.supplier === "__ALL__") return state.items;
-      return state.items.filter(i => (i.supplier || "Sin proveedor") === state.supplier);
-    }
-
-    function findOrCreateItem(query) {
-      const q = String(query || "").trim();
-      if (!q) return null;
-      const qLower = q.toLowerCase();
-      let item = state.items.find(
-        i => normalizeCode(i.barcode) === normalizeCode(q) ||
-             (i.sku && i.sku.toLowerCase() === qLower) ||
-             i.name.toLowerCase().includes(qLower)
-      );
-      if (!item) {
-        item = {
-          barcode: normalizeCode(q),
-          sku: "",
-          name: "Producto " + q,
-          packaging: "",
-          supplier: state.supplier && state.supplier !== "__ALL__" ? state.supplier : "Sin proveedor",
-          brand: "",
-          total: 0,
-          reviewedZero: false,
-          entries: []
-        };
-        state.items.unshift(item);
-      }
-      return item;
-    }
-
-    function getSelectedItem() {
-      return state.items.find(i => i.barcode === state.selectedCode) || null;
-    }
-
-    function switchTab(tab) {
-      activeTab = tab;
-      document.querySelectorAll(".view").forEach(v => v.classList.toggle("active", v.id === "view-" + tab));
-      document.querySelectorAll(".nav-btn").forEach(b => b.classList.toggle("active", b.dataset.tab === tab));
-      if (tab === "pending") pendingLimit = PAGE_SIZE;
-      render();
-    }
-
-    function selectCode(code, sourceLabel) {
-      const item = findOrCreateItem(code);
-      if (!item) return;
-      state.selectedCode = item.barcode;
-      state.lastCode = item.barcode;
-      document.getElementById("codeInput").value = item.barcode;
-      saveState();
-      const qtyEl = document.getElementById("qtyInput");
-      qtyEl.value = "";
-      qtyEl.focus();
-      const pkgTxt = item.packaging ? ` · ${item.packaging}` : "";
-      setStatus(`${sourceLabel ? sourceLabel + ": " : ""}${item.name}${pkgTxt} (${item.barcode}) — Ya contado: ${item.total}.`);
-    }
-
-    function applyQty(item, qty) {
-      item.total = Number((item.total + qty).toFixed(4));
-      item.reviewedZero = item.total === 0 ? item.reviewedZero : false;
-      item.entries = item.entries || [];
-      item.entries.push({ qty, at: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) });
-      state.lastCode = item.barcode;
-      saveState();
-      const signTxt = qty >= 0 ? `+${qty}` : `${qty}`;
-      setStatus(`Aplicado ${signTxt} a ${item.name}. Nuevo acumulado: ${item.total}.`);
-    }
-
-    function commitDelta(sign) {
-      const item = getSelectedItem();
-      if (!item) return;
-      const raw = parseFloat(document.getElementById("qtyInput").value);
-      if (isNaN(raw) || raw === 0) { setStatus("Escribe una cantidad distinta de 0."); return; }
-      const delta = raw < 0 ? raw : (sign < 0 ? -Math.abs(raw) : Math.abs(raw));
-      applyQty(item, delta);
-      document.getElementById("qtyInput").value = "";
-      document.getElementById("codeInput").value = "";
-      document.getElementById("codeInput").focus();
-    }
-
-    function saveAndCloseSelection() {
-      const item = getSelectedItem();
-      const qtyEl = document.getElementById("qtyInput");
-      const codeEl = document.getElementById("codeInput");
-      if (item && qtyEl && qtyEl.value.trim() !== "") {
-        const qty = parseFloat(qtyEl.value);
-        if (!isNaN(qty) && qty !== 0) applyQty(item, qty < 0 ? qty : qty * quickSign);
-      }
-      if (item) state.lastCode = item.barcode;
-      state.selectedCode = null;
-      if (qtyEl) qtyEl.value = "";
-      if (codeEl) codeEl.value = "";
-      saveState();
-      setStatus(item ? `Guardado: ${item.name} (total ${item.total}).` : "Guardado.");
-    }
-
-    function resumeLastWithConfirm() {
-      const targetCode = state.selectedCode || state.lastCode;
-      const item = targetCode ? state.items.find(i => i.barcode === targetCode) : null;
-      if (!item) { setStatus("No hay un producto previo para continuar."); return; }
-      if (!confirm(`¿Continuar con ${item.name} (${item.packaging || "sin empaque"}, acumulado ${item.total})?`)) return;
-      state.selectedCode = item.barcode;
-      saveState();
-      document.getElementById("qtyInput").focus();
-      setStatus(`Retomado: ${item.name} (acumulado ${item.total}).`);
-    }
-
-    function startNewSessionWithConfirm() {
-      if (!state.items.length) { setStatus("Catálogo vacío. Carga un CSV para empezar."); return; }
-      const hasData = state.items.some(i => i.total !== 0 || i.reviewedZero);
-      if (!confirm("¿Iniciar una nueva sesión? Se guardará respaldo CSV antes de poner los totales en 0 (el catálogo se conserva).")) return;
-      try { localStorage.setItem(BACKUP_KEY, JSON.stringify({ savedAt: new Date().toISOString(), state })); } catch (_) {}
-      if (hasData) buildCSV(state.items, "conteo_respaldo");
-      state.items.forEach(i => { i.total = 0; i.reviewedZero = false; i.entries = []; });
-      state.selectedCode = null;
-      state.lastCode = null;
-      saveState();
-      setStatus("Nueva sesión iniciada. Respaldo guardado.");
-    }
-
-    function setExactTotalWithConfirm() {
-      const item = getSelectedItem();
-      if (!item) return;
-      const raw = prompt(`Ajustar total de ${item.name} (actual: ${item.total}). Escribe el total correcto:`, String(item.total));
-      if (raw === null) return;
-      const nextTotal = parseFloat(raw);
-      if (isNaN(nextTotal)) { setStatus("Número no válido."); return; }
-      const diff = Number((nextTotal - item.total).toFixed(4));
-      if (!confirm(`¿Cambiar ${item.name} de ${item.total} a ${nextTotal} (${diff >= 0 ? "+" : ""}${diff})?`)) return;
-      item.entries = item.entries || [];
-      item.entries.push({ qty: diff, at: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) });
-      item.total = nextTotal;
-      item.reviewedZero = nextTotal === 0;
-      saveState();
-      setStatus(`Total ajustado a ${nextTotal} en ${item.name}.`);
-    }
-
-    function markZeroByBarcode(barcode) {
-      const item = state.items.find(i => normalizeCode(i.barcode) === normalizeCode(barcode));
-      if (!item) return;
-      if (item.total !== 0 && !confirm(`${item.name} tiene acumulado ${item.total}. ¿Pasarlo a 0 como no encontrado?`)) return;
-      item.total = 0;
-      item.reviewedZero = true;
-      if (state.selectedCode === item.barcode) state.selectedCode = null;
-      saveState();
-      setStatus(`${item.name} marcado como no encontrado (0).`);
-    }
-
-    function getFilteredPendingItems() {
-      const q = (document.getElementById("pendingSearch").value || "").trim().toLowerCase();
-      return getScopedItems().filter(i => {
-        const isCounted = i.total !== 0;
-        const isZero = !isCounted && Boolean(i.reviewedZero);
-        const isPending = !isCounted && !isZero;
-
-        if (pendingFilter === "pending" && !isPending) return false;
-        if (pendingFilter === "zero" && !isZero) return false;
-        if (!q) return true;
-        return (
-          String(i.barcode).toLowerCase().includes(q) ||
-          String(i.sku || "").toLowerCase().includes(q) ||
-          String(i.name).toLowerCase().includes(q) ||
-          String(i.packaging || "").toLowerCase().includes(q) ||
-          String(i.brand || "").toLowerCase().includes(q)
-        );
-      });
-    }
-
-    function markFilteredZeroBatch() {
-      const targets = getFilteredPendingItems().filter(i => i.total === 0 && !i.reviewedZero);
-      if (!targets.length) { setStatus("No hay pendientes sin total para marcar en 0."); return; }
-      const scopeLabel = state.supplier === "__ALL__" ? "todo el catálogo" : state.supplier;
-      if (!confirm(`¿Marcar ${targets.length} productos filtrados de ${scopeLabel} como no encontrados (0)?`)) return;
-      targets.forEach(i => { i.reviewedZero = true; });
-      saveState();
-      setStatus(`Marcados ${targets.length} productos en 0.`);
-    }
-
-    async function openStreamWithFallback() {
-      const attempts = [
-        { video: { facingMode: { ideal: "environment" }, width: { ideal: 1920 }, height: { ideal: 1080 } }, audio: false },
-        { video: { facingMode: { ideal: "environment" }, width: { ideal: 1280 }, height: { ideal: 720 } }, audio: false },
-        { video: { facingMode: "environment" }, audio: false },
-        { video: true, audio: false }
-      ];
-      let lastErr = null;
-      for (const c of attempts) {
-        try { return await navigator.mediaDevices.getUserMedia(c); } catch (e) { lastErr = e; }
-      }
-      throw lastErr || new Error("No se pudo abrir cámara");
-    }
-
-    function captureCropToCanvas(source, fullFrame) {
-      const canvas = document.getElementById("workCanvas");
-      const sw = source.videoWidth || source.naturalWidth || source.width;
-      const sh = source.videoHeight || source.naturalHeight || source.height;
-      if (!sw || !sh) return null;
-      const sx = fullFrame ? 0 : Math.floor(sw * 0.09);
-      const sy = fullFrame ? 0 : Math.floor(sh * 0.25);
-      const cw = fullFrame ? sw : Math.floor(sw * 0.82);
-      const ch = fullFrame ? sh : Math.floor(sh * 0.50);
-      canvas.width = cw; canvas.height = ch;
-      const ctx = canvas.getContext("2d");
-      ctx.filter = "grayscale(1) contrast(1.45)";
-      ctx.drawImage(source, sx, sy, cw, ch, 0, 0, cw, ch);
-      ctx.filter = "none";
-      return canvas;
-    }
-
-    async function decodeCanvas(canvas) {
-      if (!canvas) return null;
-      if (nativeDetector) {
-        try {
-          const codes = await nativeDetector.detect(canvas);
-          if (codes && codes.length && codes[0].rawValue) return codes[0].rawValue;
-        } catch (_) {}
-      }
-      if (window.ZXing && window.ZXing.BrowserMultiFormatReader) {
-        try {
-          const reader = new window.ZXing.BrowserMultiFormatReader(buildZXingHints());
-          const res = await reader.decodeFromImageUrl(canvas.toDataURL("image/jpeg", 0.94));
-          if (res && res.getText()) return res.getText();
-        } catch (_) {}
-      }
-      return null;
-    }
-
-    async function openScanSheet() {
-      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-        setStatus("Sin cámara en vivo. Usa 'Foto etiqueta' o el buscador.");
-        return;
-      }
-      const sheet = document.getElementById("scanSheet");
-      const video = document.getElementById("videoEl");
-      sheet.style.display = "flex";
-      try {
-        liveStream = await openStreamWithFallback();
-        video.srcObject = liveStream;
-        try { await video.play(); } catch (_) {}
-        scanning = true;
-        pollTimer = setInterval(async () => {
-          if (!scanning || video.readyState < 2) return;
-          const code = await decodeCanvas(captureCropToCanvas(video, false));
-          if (code && scanning) { closeScanSheet(); selectCode(code, "Escaneado"); }
-        }, 650);
-      } catch (err) {
-        closeScanSheet();
-        setStatus("Error de cámara: " + ((err && err.name) || "permiso denegado"));
-      }
-    }
-
-    function closeScanSheet() {
-      scanning = false;
-      if (pollTimer) { clearInterval(pollTimer); pollTimer = null; }
-      if (liveStream) { liveStream.getTracks().forEach(t => t.stop()); liveStream = null; }
-      document.getElementById("videoEl").srcObject = null;
-      document.getElementById("scanSheet").style.display = "none";
-    }
-
-    async function captureFrameNow() {
-      const video = document.getElementById("videoEl");
-      if (!video || video.readyState < 2) return;
-      const code = (await decodeCanvas(captureCropToCanvas(video, false))) ||
-                   (await decodeCanvas(captureCropToCanvas(video, true)));
-      if (code) { closeScanSheet(); selectCode(code, "Capturado"); }
-      else setStatus("No se leyó el código. Prueba Foto etiqueta o escríbelo.");
-    }
-
-    async function scanPhotoFile(event) {
-      const file = event.target.files && event.target.files[0];
-      if (!file) return;
-      const img = document.getElementById("photoPreview");
-      img.src = URL.createObjectURL(file); img.style.display = "block";
-      try {
-        const bmp = await createImageBitmap(file);
-        const code = (await decodeCanvas(captureCropToCanvas(bmp, true))) ||
-                     (await decodeCanvas(captureCropToCanvas(bmp, false)));
-        if (code) { selectCode(code, "Foto"); return; }
-      } catch (_) {}
-      setStatus("Foto cargada, pero no se detectó el código.");
-    }
-
-    function downloadTextFile(content, filename, mime) {
-      const blob = new Blob([content], { type: mime });
-      const a = document.createElement("a");
-      a.href = URL.createObjectURL(blob);
-      a.download = filename;
-      a.click();
-    }
-
-    function buildCSV(items, prefix) {
-      const rows = ["barcode,sku,name,packaging,supplier,brand,status,total"];
-      for (const i of items) {
-        const status = i.total !== 0 ? "counted" : (i.reviewedZero ? "zero_reviewed" : "pending");
-        rows.push(`="${i.barcode}",${i.sku || ""},"${String(i.name).replace(/"/g, '""')}","${String(i.packaging || "").replace(/"/g, '""')}","${i.supplier || ""}","${i.brand || ""}",${status},${i.total}`);
-      }
-      downloadTextFile("\uFEFF" + rows.join("\n"), `${prefix}_${new Date().toISOString().slice(0, 10)}.csv`, "text/csv;charset=utf-8;");
-    }
-
-    function parseCSVLine(line) {
-      const out = [];
-      let cur = "";
-      let inQuotes = false;
-      for (let i = 0; i < line.length; i++) {
-        const ch = line[i];
-        if (ch === '"') {
-          if (inQuotes && line[i + 1] === '"') { cur += '"'; i++; }
-          else inQuotes = !inQuotes;
-        } else if ((ch === "," || ch === ";" || ch === "\t") && !inQuotes) {
-          out.push(cur.trim());
-          cur = "";
-        } else {
-          cur += ch;
+      function parseCSVLine(line) {
+        const out = []; let cur = ""; let q = false;
+        for (let i = 0; i < line.length; i++) {
+          const c = line[i];
+          if (c === '"') { if (q && line[i + 1] === '"') { cur += '"'; i++; } else q = !q; }
+          else if ((c === "," || c === ";" || c === "\t") && !q) { out.push(cur.trim()); cur = ""; }
+          else cur += c;
         }
-      }
-      out.push(cur.trim());
-      return out.map(s => s.replace(/^="|"$/g, "").replace(/^"|"$/g, "").trim());
-    }
-
-    function render() {
-      const suppliers = Array.from(new Set(state.items.map(i => i.supplier || "Sin proveedor"))).sort();
-      const sel = document.getElementById("supplierSelect");
-      const prevSup = state.supplier || "__ALL__";
-      sel.innerHTML = `<option value="__ALL__">Todos los proveedores (${state.items.length})</option>` +
-        suppliers.map(s => `<option value="${s.replace(/"/g, "&quot;")}">${s}</option>`).join("");
-      sel.value = (prevSup === "__ALL__" || suppliers.includes(prevSup)) ? prevSup : "__ALL__";
-      state.supplier = sel.value;
-
-      const scoped = getScopedItems();
-      const counted = scoped.filter(i => i.total !== 0);
-      const zeroItems = scoped.filter(i => i.total === 0 && i.reviewedZero);
-      const pendingItems = scoped.filter(i => i.total === 0 && !i.reviewedZero);
-      const reviewedCount = counted.length + zeroItems.length;
-      const pct = scoped.length ? Math.round((reviewedCount / scoped.length) * 100) : 0;
-      const units = counted.reduce((acc, i) => acc + i.total, 0);
-
-      const supLabel = state.supplier === "__ALL__" ? "Todos" : state.supplier;
-      document.getElementById("topSupplierSub").textContent = "Proveedor: " + supLabel;
-      document.getElementById("topKpi").textContent = `${units} uds · ${reviewedCount}/${scoped.length}`;
-      document.getElementById("coverageTitle").textContent = `${reviewedCount} de ${scoped.length} referencias revisadas`;
-      document.getElementById("coveragePct").textContent = pct + "%";
-      document.getElementById("coverageBar").style.width = pct + "%";
-      document.getElementById("homeCounted").textContent = counted.length;
-      document.getElementById("homePending").textContent = pendingItems.length;
-      document.getElementById("homeZero").textContent = zeroItems.length;
-      document.getElementById("homeUnits").textContent = units;
-      document.getElementById("countedSummary").textContent = `${counted.length} items`;
-
-      const item = getSelectedItem();
-      const card = document.getElementById("activeCard");
-      if (item) {
-        card.style.display = "block";
-        document.getElementById("activeName").textContent = item.name;
-        document.getElementById("activePkg").textContent = "Empaque: " + (item.packaging || "sin especificar");
-        document.getElementById("activeMeta").textContent = `Cód ${item.barcode} · SKU ${item.sku || "-"} · ${item.supplier || "Sin proveedor"}`;
-        document.getElementById("activeTotal").textContent = item.total;
-        const entries = item.entries || [];
-        document.getElementById("activeHistory").textContent = entries.length
-          ? "Últimos: " + entries.slice(-3).map(e => `${e.qty >= 0 ? "+" : ""}${e.qty} (${e.at})`).join(" · ")
-          : "Sin movimientos aún.";
-      } else {
-        card.style.display = "none";
+        out.push(cur.trim());
+        return out.map(s => s.replace(/^="|"$/g, "").replace(/^"\vert{}"$/g, "").trim());
       }
 
-      const countedBox = document.getElementById("countedList");
-      countedBox.innerHTML = counted.length ? counted.map(i => `
-        <div class="list-row">
-          <div class="list-main" onclick="selectCode('${i.barcode}', 'Reabierto')">
-            <div class="ellipsis"><strong>${i.name}</strong></div>
-            <div class="item-meta ellipsis">${i.packaging ? `[${i.packaging}] · ` : ""}${i.barcode}${i.sku ? " · SKU " + i.sku : ""}</div>
-          </div>
-          <div class="pill-num">${i.total}</div>
-        </div>
-      `).join("") : `<div class="item-meta">Aún no hay productos contados en este alcance.</div>`;
+      function downloadCSV(items, prefix) {
+        const rows = ["barcode,sku,name,packaging,supplier,brand,status,total"];
+        items.forEach(i => {
+          const st = i.total !== 0 ? "counted" : (i.reviewedZero ? "zero_reviewed" : "pending");
+          rows.push(`="${i.barcode}",${i.sku || ""},"${String(i.name).replace(/"/g, '""')}","${String(i.packaging || "").replace(/"/g, '""')}","${i.supplier || ""}","${i.brand || ""}",${st},${i.total}`);
+        });
+        const blob = new Blob(["\uFEFF" + rows.join("\n")], { type: "text/csv;charset=utf-8;" });
+        const a = document.createElement("a");
+        a.href = URL.createObjectURL(blob);
+        a.download = `${prefix}_${new Date().toISOString().slice(0, 10)}.csv`;
+        document.body.appendChild(a); a.click(); a.remove();
+      }
 
-      const filteredPending = getFilteredPendingItems();
-      const slicePending = filteredPending.slice(0, pendingLimit);
-      document.getElementById("pendingSummary").textContent = `${filteredPending.length} en vista`;
-      document.getElementById("pendingList").innerHTML = slicePending.length ? slicePending.map(i => {
-        const badge = i.total !== 0
-          ? `<span class="pill-num">${i.total}</span>`
-          : (i.reviewedZero ? `<span class="pill-zero">0</span>` : `<button class="btn-soft btn-sm" type="button" onclick="markZeroByBarcode('${i.barcode}')">0</button>`);
-        return `
-          <div class="list-row">
-            <div class="list-main" onclick="selectCode('${i.barcode}', 'Desde pendientes')">
-              <div class="ellipsis"><strong>${i.name}</strong></div>
-              <div class="item-meta ellipsis">${i.packaging ? `[${i.packaging}] · ` : ""}${i.barcode}${i.sku ? " · SKU " + i.sku : ""}</div>
-            </div>
-            <div class="row" style="gap:6px;">
-              <button class="btn-soft btn-sm" type="button" onclick="selectCode('${i.barcode}', 'Desde pendientes')">Contar</button>
-              ${badge}
-            </div>
-          </div>
-        `;
-      }).join("") : `<div class="item-meta" style="padding:10px 0;">${state.items.length ? "No hay productos con ese filtro." : "Catálogo vacío. Toca Cargar CSV en Inicio o Más."}</div>`;
-
-      const moreBtn = document.getElementById("loadMorePendingBtn");
-      moreBtn.style.display = filteredPending.length > pendingLimit ? "inline-flex" : "none";
-      moreBtn.textContent = `Ver más (${filteredPending.length - pendingLimit} restantes)`;
-    }
-
-    document.querySelectorAll(".nav-btn").forEach(b => b.addEventListener("click", () => switchTab(b.dataset.tab)));
-    document.getElementById("supplierSelect").addEventListener("change", e => { state.supplier = e.target.value; pendingLimit = PAGE_SIZE; saveState(); });
-    document.getElementById("homeScanBtn").addEventListener("click", openScanSheet);
-    document.getElementById("resumeLastBtn").addEventListener("click", resumeLastWithConfirm);
-    document.get
+      function selectCode(query, label) {
+        const q = String(query || "").trim();
+        if (!q) return;
+        let item = state.items.find(i => norm(i.barcode) === norm(q) || (i.sku && i.sku.toLowerCase() === q.toLowerCase()) || i.name.toLowerCase().includes(q.toLowerCase()));
+        if (!item) {
+          item = { barcode: norm(q), sku: "", name: "Producto " + q, packaging: "", supplier: state.supplier !== "__ALL__" ? state.supplier : "Kingzak", brand: "", total: 0, reviewedZero: false, entries: [] };
+          state.items.unshift(item);
+        }
+        state.selectedCode = item.barcode;
