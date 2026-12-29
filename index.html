@@ -8,7 +8,6 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
   <meta name="theme-color" content="#4a154b" />
   <title>Conteo</title>
-  <script src="https://unpkg.com/@zxing/library@0.21.3/umd/index.min.js" defer></script>
   <style>
     :root {
       --bg: #f9f7fa;
@@ -325,18 +324,13 @@
 
   <script>
     (function () {
-      const STORAGE_KEY = "conteo_app_v14_ciruela";
+      const STORAGE_KEY = "conteo_app_v15_ciruela";
       const PAGE_SIZE = 40;
       const TEMPLATE_CSV = "barcode,sku,name,packaging,supplier,brand\n763615013116,19108,BAG TALL KITCHEN -1311,12/1's,Kingzak,NICOLE";
 
       let memoryFallback = null;
-      function readStorage() {
-        try { return localStorage.getItem(STORAGE_KEY); } catch (_) { return memoryFallback; }
-      }
-      function writeStorage(val) {
-        memoryFallback = val;
-        try { localStorage.setItem(STORAGE_KEY, val); } catch (_) {}
-      }
+      const readStorage = () => { try { return localStorage.getItem(STORAGE_KEY); } catch (_) { return memoryFallback; } };
+      const writeStorage = (v) => { memoryFallback = v; try { localStorage.setItem(STORAGE_KEY, v); } catch (_) {} };
 
       let state = { items: [], selectedCode: null, lastCode: null, supplier: "__ALL__" };
       try {
@@ -356,6 +350,8 @@
       const selected = () => state.items.find(i => i.barcode === state.selectedCode) || null;
       const save = () => { writeStorage(JSON.stringify(state)); render(); };
 
+      window.addEventListener("error", (e) => setStatus("JS Error: " + e.message + " (L" + e.lineno + ")"));
+
       function parseCSVLine(line) {
         const out = []; let cur = ""; let q = false;
         for (let i = 0; i < line.length; i++) {
@@ -365,7 +361,7 @@
           else cur += c;
         }
         out.push(cur.trim());
-        return out.map(s => s.replace(/^="|"$/g, "").replace(/^"\vert{}"$/g, "").trim());
+        return out.map(s => s.replace(/^="|"$/g, "").replace(/^"|"$/g, "").trim());
       }
 
       function downloadCSV(items, prefix) {
@@ -390,3 +386,250 @@
           state.items.unshift(item);
         }
         state.selectedCode = item.barcode;
+        state.lastCode = item.barcode;
+        const ci = document.getElementById("codeInput");
+        if (ci) ci.value = item.barcode;
+        save();
+        const qi = document.getElementById("qtyInput");
+        if (qi) qi.focus();
+        setStatus(`${label ? label + ": " : ""}${item.name} (${item.total}).`);
+      }
+
+      function applyQty(item, delta) {
+        item.total = Number((item.total + delta).toFixed(4));
+        item.reviewedZero = item.total === 0 ? item.reviewedZero : false;
+        item.entries = item.entries || [];
+        item.entries.push({ qty: delta, at: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) });
+        state.lastCode = item.barcode;
+        save();
+      }
+
+      function switchTab(tab) {
+        activeTab = tab;
+        document.querySelectorAll(".view").forEach(v => v.classList.toggle("active", v.id === "view-" + tab));
+        document.querySelectorAll(".nav-btn").forEach(b => b.classList.toggle("active", b.dataset.tab === tab));
+        if (tab === "pending") pendingLimit = PAGE_SIZE;
+        render();
+      }
+
+      function render() {
+        const suppliers = Array.from(new Set(state.items.map(i => i.supplier || "Sin proveedor"))).sort();
+        const sel = document.getElementById("supplierSelect");
+        sel.innerHTML = `<option value="__ALL__">Todos los proveedores (${state.items.length})</option>` +
+          suppliers.map(s => `<option value="${s.replace(/"/g, "&quot;")}">${s}</option>`).join("");
+        sel.value = (state.supplier === "__ALL__" || suppliers.includes(state.supplier)) ? state.supplier : "__ALL__";
+        state.supplier = sel.value;
+
+        const sc = scoped();
+        const counted = sc.filter(i => i.total !== 0);
+        const zeros = sc.filter(i => i.total === 0 && i.reviewedZero);
+        const pending = sc.filter(i => i.total === 0 && !i.reviewedZero);
+        const reviewed = counted.length + zeros.length;
+        const pct = sc.length ? Math.round((reviewed / sc.length) * 100) : 0;
+        const units = counted.reduce((a, b) => a + b.total, 0);
+
+        document.getElementById("topSupplierSub").textContent = "Proveedor: " + (state.supplier === "__ALL__" ? "Todos" : state.supplier);
+        document.getElementById("topKpi").textContent = `${units} uds · ${reviewed}/${sc.length}`;
+        document.getElementById("coverageTitle").textContent = `${reviewed} de ${sc.length} referencias revisadas`;
+        document.getElementById("coveragePct").textContent = pct + "%";
+        document.getElementById("coverageBar").style.width = pct + "%";
+        document.getElementById("homeCounted").textContent = counted.length;
+        document.getElementById("homePending").textContent = pending.length;
+        document.getElementById("homeZero").textContent = zeros.length;
+        document.getElementById("homeUnits").textContent = units;
+        document.getElementById("countedSummary").textContent = `${counted.length} items`;
+
+        const item = selected();
+        const card = document.getElementById("activeCard");
+        if (item) {
+          card.style.display = "block";
+          document.getElementById("activeName").textContent = item.name;
+          document.getElementById("activePkg").textContent = "Empaque: " + (item.packaging || "sin especificar");
+          document.getElementById("activeMeta").textContent = `Cód ${item.barcode} · SKU ${item.sku || "-"}`;
+          document.getElementById("activeTotal").textContent = item.total;
+          document.getElementById("activeHistory").textContent = (item.entries || []).slice(-3).map(e => `${e.qty >= 0 ? "+" : ""}${e.qty} (${e.at})`).join(" · ");
+        } else {
+          card.style.display = "none";
+        }
+
+        const cBox = document.getElementById("countedList");
+        cBox.innerHTML = counted.map(i =>
+          `<div class="list-row"><div class="list-main" data-open="${i.barcode}"><div class="ellipsis"><strong>${i.name}</strong></div><div class="item-meta">${i.barcode}</div></div><div class="pill-num">${i.total}</div></div>`
+        ).join("");
+
+        const q = (document.getElementById("pendingSearch").value || "").trim().toLowerCase();
+        const filtered = sc.filter(i => {
+          const isC = i.total !== 0, isZ = !isC && i.reviewedZero, isP = !isC && !isZ;
+          if (pendingFilter === "pending" && !isP) return false;
+          if (pendingFilter === "zero" && !isZ) return false;
+          if (!q) return true;
+          return [i.barcode, i.sku, i.name, i.packaging, i.brand].some(v => String(v || "").toLowerCase().includes(q));
+        });
+        document.getElementById("pendingSummary").textContent = `${filtered.length} en vista`;
+
+        document.getElementById("pendingList").innerHTML = filtered.slice(0, pendingLimit).map(i => {
+          const right = i.total !== 0
+            ? `<span class="pill-num">${i.total}</span>`
+            : (i.reviewedZero ? `<span class="pill-zero">0</span>` : `<button class="btn-soft btn-sm" type="button" data-zero="${i.barcode}">0</button>`);
+          return `<div class="list-row"><div class="list-main" data-open="${i.barcode}"><div class="ellipsis"><strong>${i.name}</strong></div><div class="item-meta">${i.packaging ? "[" + i.packaging + "] · " : ""}${i.barcode}</div></div><div class="row" style="gap:6px;"><button class="btn-soft btn-sm" type="button" data-open="${i.barcode}">Contar</button>${right}</div></div>`;
+        }).join("");
+
+        const more = document.getElementById("loadMorePendingBtn");
+        more.style.display = filtered.length > pendingLimit ? "inline-flex" : "none";
+        more.textContent = `Ver más (${filtered.length - pendingLimit})`;
+      }
+
+      function closeScan() {
+        scanning = false;
+        clearInterval(pollTimer);
+        if (liveStream) { liveStream.getTracks().forEach(t => t.stop()); liveStream = null; }
+        document.getElementById("scanSheet").style.display = "none";
+      }
+
+      async function openScan() {
+        if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { setStatus("Sin cámara en vivo."); return; }
+        document.getElementById("scanSheet").style.display = "flex";
+        try {
+          liveStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: "environment" } }, audio: false });
+          const v = document.getElementById("videoEl");
+          v.srcObject = liveStream; await v.play().catch(() => {});
+          scanning = true;
+          const det = ("BarcodeDetector" in window) ? new BarcodeDetector() : null;
+          pollTimer = setInterval(async () => {
+            if (!scanning || v.readyState < 2 || !det) return;
+            try { const res = await det.detect(v); if (res && res[0] && res[0].rawValue) { closeScan(); selectCode(res[0].rawValue, "Escaneado"); } } catch (_) {}
+          }, 700);
+        } catch (e) { closeScan(); setStatus("Cámara no disponible: " + (e.name || e)); }
+      }
+
+      document.addEventListener("click", (e) => {
+        const nav = e.target.closest(".nav-btn");
+        if (nav) { switchTab(nav.dataset.tab); return; }
+
+        const chip = e.target.closest(".chip");
+        if (chip) {
+          pendingFilter = chip.dataset.filter;
+          document.querySelectorAll(".chip").forEach(x => x.classList.toggle("active", x === chip));
+          render(); return;
+        }
+
+        const openEl = e.target.closest("[data-open]");
+        if (openEl) { selectCode(openEl.dataset.open, "Seleccionado"); return; }
+
+        const zeroEl = e.target.closest("[data-zero]");
+        if (zeroEl) {
+          const i = state.items.find(x => x.barcode === zeroEl.dataset.zero);
+          if (i) { i.total = 0; i.reviewedZero = true; save(); }
+          return;
+        }
+
+        const quick = e.target.closest("#quickRow .quick-btn");
+        if (quick) { const i = selected(); if (i) applyQty(i, quickSign * Number(quick.dataset.step)); return; }
+
+        const btn = e.target.closest("button");
+        if (!btn) return;
+        const id = btn.id;
+
+        if (id === "openCatBtnHome" || id === "openCatBtnMore") document.getElementById("catalogModal").style.display = "flex";
+        else if (id === "closeCatBtn") document.getElementById("catalogModal").style.display = "none";
+        else if (id === "homeScanBtn" || id === "camBtn") openScan();
+        else if (id === "cancelScanBtn") closeScan();
+        else if (id === "searchBtn") selectCode(document.getElementById("codeInput").value, "Buscar");
+        else if (id === "addBtn" || id === "subBtn") {
+          const item = selected(); if (!item) return;
+          const n = parseFloat(document.getElementById("qtyInput").value);
+          if (isNaN(n) || n === 0) { setStatus("Escribe una cantidad distinta de 0."); return; }
+          const sign = id === "addBtn" ? 1 : -1;
+          applyQty(item, n < 0 ? n : sign * Math.abs(n));
+          document.getElementById("qtyInput").value = "";
+        }
+        else if (id === "saveActiveBtn") { state.selectedCode = null; save(); }
+        else if (id === "markZeroActiveBtn") { const i = selected(); if (i) { i.total = 0; i.reviewedZero = true; state.selectedCode = null; save(); } }
+        else if (id === "adjustTotalBtn") {
+          const i = selected(); if (!i) return;
+          const raw = prompt("Nuevo total:", String(i.total));
+          if (raw !== null && !isNaN(parseFloat(raw))) { i.total = parseFloat(raw); i.reviewedZero = i.total === 0; save(); }
+        }
+        else if (id === "quickSignBtn") {
+          quickSign = quickSign === 1 ? -1 : 1;
+          btn.textContent = quickSign === 1 ? "Modo: +" : "Modo: -";
+          document.querySelectorAll("#quickRow .quick-btn").forEach(b => {
+            b.textContent = (quickSign === 1 ? "+" : "-") + b.dataset.step;
+            b.classList.toggle("minus-mode", quickSign === -1);
+          });
+        }
+        else if (id === "resumeLastBtn") {
+          const code = state.selectedCode || state.lastCode;
+          if (!code) { setStatus("Sin producto previo."); return; }
+          if (confirm("¿Continuar con el último producto?")) { state.selectedCode = code; save(); }
+        }
+        else if (id === "newSessionHomeBtn" || id === "newSessionMoreBtn") {
+          if (!confirm("¿Iniciar nueva sesión? Se descargará respaldo CSV y se pondrán totales en 0.")) return;
+          if (state.items.some(i => i.total !== 0 || i.reviewedZero)) downloadCSV(state.items, "respaldo");
+          state.items.forEach(i => { i.total = 0; i.reviewedZero = false; i.entries = []; });
+          state.selectedCode = null; save();
+        }
+        else if (id === "loadMorePendingBtn") { pendingLimit += PAGE_SIZE; render(); }
+        else if (id === "batchZeroBtn") {
+          if (!confirm("¿Marcar pendientes del alcance actual como 0?")) return;
+          scoped().forEach(i => { if (i.total === 0) i.reviewedZero = true; });
+          save();
+        }
+        else if (id === "downloadTemplateBtn") {
+          const blob = new Blob(["\uFEFF" + TEMPLATE_CSV], { type: "text/csv;charset=utf-8;" });
+          const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = "plantilla_catalogo_conteo.csv"; a.click();
+        }
+        else if (id === "saveCatBtn") {
+          const lines = document.getElementById("catalogText").value.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+          if (!lines.length) return;
+          const replace = document.getElementById("replaceCatalogCheckbox").checked;
+          const prevMap = new Map(state.items.map(i => [norm(i.barcode), i]));
+          const next = [];
+          lines.forEach(line => {
+            const p = parseCSVLine(line);
+            const code = norm(p[0] || "");
+            if (!code || code.toLowerCase() === "barcode") return;
+            const prev = replace ? null : prevMap.get(code);
+            next.push({
+              barcode: code, sku: p[1] || (prev ? prev.sku : ""), name: p[2] || (prev ? prev.name : "Producto " + code),
+              packaging: p[3] || (prev ? prev.packaging : ""), supplier: p[4] || (prev ? prev.supplier : "Kingzak"),
+              brand: p[5] || (prev ? prev.brand : ""), total: prev ? prev.total : 0, reviewedZero: prev ? prev.reviewedZero : false, entries: prev ? prev.entries : []
+            });
+          });
+          if (replace) { state.selectedCode = null; state.lastCode = null; state.supplier = "__ALL__"; }
+          state.items = next;
+          document.getElementById("catalogModal").style.display = "none";
+          save();
+          setStatus(`Catálogo cargado: ${next.length} referencias.`);
+        }
+        else if (id === "exportBtn") downloadCSV(scoped(), "conteo_proveedor");
+        else if (id === "exportAllBtn") downloadCSV(state.items, "conteo_completo");
+        else if (id === "resetBtn") {
+          if (prompt("Escribe REINICIAR para borrar totales:") !== "REINICIAR") return;
+          state.items.forEach(i => { i.total = 0; i.reviewedZero = false; i.entries = []; });
+          state.selectedCode = null; save();
+        }
+        else if (id === "wipeAllBtn") {
+          if (prompt("Escribe BORRAR para vaciar todo:") !== "BORRAR") return;
+          state = { items: [], selectedCode: null, lastCode: null, supplier: "__ALL__" };
+          writeStorage(JSON.stringify(state)); render();
+        }
+      });
+
+      document.addEventListener("change", async (e) => {
+        if (e.target && e.target.id === "supplierSelect") { state.supplier = e.target.value; save(); }
+        if (e.target && e.target.id === "csvFileInput") {
+          const f = e.target.files && e.target.files[0]; if (!f) return;
+          document.getElementById("catalogText").value = (await f.text()).replace(/^\uFEFF/, "");
+        }
+      });
+
+      document.addEventListener("input", (e) => {
+        if (e.target && e.target.id === "pendingSearch") { pendingLimit = PAGE_SIZE; render(); }
+      });
+
+      render();
+    })();
+  </script>
+</body>
+</html>
